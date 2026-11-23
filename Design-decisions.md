@@ -18,6 +18,10 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-23 | Alerts are routed by the box, not by Home Assistant: `script.solar_notify` hands each alert to the box, which falls back to every phone if it doesn't answer | Routing, quiet hours, repeats and the sent log are plain Python with tests; a broken or switched-off module never silences alerts |
+| 2026-11-23 | Boxes already set up start with no quiet hours; new boxes start with 22:00 to 07:00 | An update must not start holding alerts the owner gets at night today |
+| 2026-11-23 | Alerts go only to phones in Home Assistant's registry, and the HA delivery filters to the app's current phones | A notify action that no longer exists stops HA's loop even with `continue_on_error` (found on the test box) |
+| 2026-11-23 | ntfy: the owner chooses ntfy.sh or a server of their own; the setup page recommends their own when remote access is set up | ntfy.sh topics are public to anyone who knows the name |
 | 2026-11-23 | Boiler, propane and notifications become three modules; all alerts go through one HA script (`script.solar_notify`) that the Notifications module configures for the HA phone app, ntfy, or both | One place decides routing, priorities and quiet hours; see [Boiler, propane and notifications](Boiler-propane-and-notifications) |
 | 2026-11-23 | Propane is its own module (level, use, days to empty, fill-ups), not part of the boiler | It is useful without a boiler and also feeds a future propane generator |
 | 2026-11-23 | The boiler reset is an HA automation with limits (1 per 6 h, 2 per 24 h), started only after a week of monitoring-only data | A power-cycle clears a lockout but repeated resets hide a real fault; false faults must be ruled out first |
