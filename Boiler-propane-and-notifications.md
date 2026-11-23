@@ -16,17 +16,17 @@ The thermostat's call for heat is the heating demand, the water pump's power sho
 
 ## Hardware
 
-The box needs two radios and five devices; the thermostat is the only one already planned.
+The box needs two radios and seven devices: two metering plugs, three probes, the Mopeka tank sensor and the thermostat.
 
 | Part | Radio | What it does | Must have |
 | --- | --- | --- | --- |
 | Zigbee coordinator (USB) | Zigbee | Talks to the plugs and probes | Short USB extension, away from the SSD's USB 3 port |
 | Z-Wave controller (USB) | Z-Wave | Talks to the thermostat | 800-series, US frequency |
 | Metering plug, boiler | Zigbee | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
-| Power monitor, water pump | Zigbee | Shows when water is drawn (a hot-water draw runs the boiler without a heat call) | Rated for the pump's motor; monitoring only, never switched by the box |
+| Metering plug, water pump (120 V) | Zigbee | Shows when water is drawn (a hot-water draw runs the boiler without a heat call) | The same model as the boiler's plug; power-on state **on**; the pump's running amps on its nameplate well under the plug's 15 A, since a motor draws several times that for a moment when it starts; monitoring only: no automation switches it and its switch is left off the dashboards |
 | Probe sensors 1 and 2 | Zigbee | Floor supply and return, in the manifold wells | Probe rated past 100 °C; the wells fit them; thermal paste in the well |
 | Probe sensor 3 | Zigbee | Boiler loop supply, on the metal fitting at the boiler outlet | Clamped with paste and insulated over |
-| Tank level sensor | Bluetooth (Mopeka Pro Check) or a remote sender on the tank's gauge | Propane level of the 500 gal horizontal tank, above ground | Either works; the Mopeka needs no wiring and the box already reads it over Bluetooth |
+| Tank level sensor | Bluetooth | Mopeka Pro Check on the 500 gal horizontal tank, above ground | No wiring; the box already reads Mopeka sensors over Bluetooth |
 | Thermostat | Z-Wave | Call for heat, room temperature | Already chosen: 24 V with batteries, on the loop controls' supply |
 
 **Probe 3** goes on the metal fittings that come straight out of the boiler, not on the 1-inch PEX: metal passes the heat through, so the probe sees the supply within a minute of the burner lighting.
@@ -108,27 +108,32 @@ A modulating boiler stops when its water is hot, so a stop only counts when the 
 
 ## Efficiency and heat output
 
-A few boiler and building specs are worth entering; most performance numbers are better measured than entered. Without a flow meter, efficiency is a weekly estimate; with a heat meter it is a measurement.
+Heat delivered to the floors is measured from the manifold's own flow meters and the two manifold probes, so no extra meter is needed. A few boiler and building specs are entered once; the rest is measured.
 
 | Entered once (setup page) | Used for |
 | --- | --- |
-| Boiler: model, heating input range (18,000 to 120,000 BTU/h) | Short-cycling check: many starts an hour when the house needs less than the minimum firing rate |
+| Floor flow: the total of the manifold's loop flow meters while the floors heat (GPM) | Heat delivered (below); flow is constant whenever the floors heat |
+| Heating fluid: water, or the glycol mix | The factor in the heat formula (500 for water, lower for glycol) |
+| Boiler: model, heating input range (18,000 to 120,000 BTU/h) | Short-cycling check, and propane burned at minimum and full fire |
 | Building: heated floor area, indoor temperature aimed for | Comparing the measured heat loss with what a house that size should need |
 | Propane price per gallon (Prices) | Cost per day, month and degree day |
 
+**Heat delivered.** While the floors heat (the thermostat calls and the loop pumps run), every minute:
+
+```math
+\text{BTU/h} = 500 \times \text{GPM} \times (T_\text{floor supply} - T_\text{floor return})\;[^\circ\text{F}]
+```
+
+For example, 4 GPM with probe 1 at 110 °F and probe 2 at 95 °F is 30,000 BTU/h. Summed over the day it gives heat delivered to the floors; the probes are a pair, so they are checked against each other when no heat flows (they should read the same).
+
 | Measured | How |
 | --- | --- |
-| Heat loss of the house (BTU/h per °F of indoor minus outdoor) | Heat delivered (or propane burned for heating) against the thermostat's room temperature and the outdoor temperature, per week; a drop after insulation or window work shows it helped |
+| Heat delivered to the floors (BTU/h, kBTU per day) | The formula above |
+| Heat loss of the house (BTU/h per °F of indoor minus outdoor) | Heat delivered against the thermostat's room temperature and the outdoor temperature, per week; a drop after insulation or window work shows it helped |
+| Boiler heating efficiency | Heat delivered against propane burned for heating (the heating share of the tank's drop), per week or longer; this includes the pipe losses between boiler and manifold, so it reads a little under the boiler's own rating |
 | Propane per heating degree day | Tank level and the heating share of burner time |
-| Boiler efficiency (heat out / propane in) | Only with a heat meter: its heat total against the gallons burned for heating, per week or longer |
 
-**Flow meter.** Heat output needs the loop's flow. Options, cheapest first (approximate prices, not checked):
-
-1. Inline turbine sensor with pulse output, 1-inch brass (about $20 to $40), read with the probes already planned: cut into the pipe, roughly ±10%, check its temperature rating.
-2. Clamp-on ultrasonic (about $100 to $200): nothing cut in, but it reads poorly through PEX and needs a long straight metal run, so it likely does not suit this boiler.
-3. **Recommended:** a residential ultrasonic heat meter, 1-inch (about $150 to $400, plus a $30 to $50 USB M-Bus reader), fitted by a plumber in the boiler loop with its own matched probes. It reports flow, supply, return and heat delivered, calibrated.
-
-The boiler has no data connection, so the heat meter is the only way to measure its output directly.
+**Accuracy.** The manifold's sight-glass flow meters and the clamped probes are not calibrated: expect about ±10 to 15% on heat delivered. Good enough to follow trends week to week and season to season; a calibrated heat meter in the boiler loop stays possible later, and would also count heat lost before the manifold.
 
 ## Software on the box
 
@@ -151,10 +156,10 @@ Each step is its own PR and release; the boiler resets come last, after a week o
 
 1. ~~**Notifications module.**~~ Done: v0.2.36 (PR #65). HA app and ntfy channels, the wall display for critical alerts; the existing solar alerts go through it. Self-hosted ntfy on the box comes later.
 2. **Radios.** Zigbee2MQTT and Z-Wave JS containers with pairing from the setup page. Tested with simulated devices in the test HA first.
-3. **Propane module.** Can ship before the boiler hardware arrives.
+3. **Propane module.** Mopeka Pro Check over Bluetooth; can ship before the boiler hardware arrives.
 4. **Boiler module, monitoring only.** One week of learning power levels, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
 5. **Boiler resets on.** With the limits above.
-6. **Efficiency and heat output.** Specs on the setup page and the measured heat loss; boiler efficiency once a heat meter is fitted.
+6. **Efficiency and heat output.** Floor flow and specs on the setup page; heat delivered, the house's heat loss and boiler heating efficiency.
 
 ## Open questions
 
@@ -176,6 +181,14 @@ Each step is its own PR and release; the boiler resets come last, after a week o
 - [x] Boiler model and data connections?
 
   Answer: Ruud RUCBH199DVLP propane combi boiler; no data connections. A power monitor goes on the water pump.
-- [ ] Mopeka Pro Check or the remote sender for the tank?
-- [ ] Fit a heat meter in the boiler loop (recommended for efficiency), or estimate from burner time only?
-- [ ] Which power monitor for the water pump (its voltage and current: 120 V or 240 V)?
+- [x] Mopeka Pro Check or the remote sender for the tank?
+
+  Answer: the Mopeka.
+- [x] Fit a heat meter, or estimate?
+
+  Answer: no heat meter; the manifolds have flow meters, so a static flow and the floor supply/return difference give the heat delivered. Flow is constant while the floors heat.
+- [x] Which power monitor for the water pump?
+
+  Answer: the pump is 120 V, so the same metering plug as the boiler's.
+- [ ] The floor loops' total flow (GPM) from the manifold flow meters, and whether the loops hold water or a glycol mix.
+- [ ] The water pump's running amps from its nameplate, to confirm the plug's rating.
