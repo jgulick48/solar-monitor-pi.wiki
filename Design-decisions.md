@@ -1,0 +1,45 @@
+# Design decisions
+
+Newest first. Each entry says what was decided and why; the linked design pages have the detail.
+
+## Rules that apply everywhere
+
+- **Modules only monitor.** Anything that switches equipment is a Home Assistant automation in the box's HA
+  package, never module code. Control needs confirmation rules and testing that HA automations already give.
+- **Built-in modules only.** Every module lives in this repository and ships in a release; no third-party plugins,
+  because the box holds the site's passwords and runs services as root.
+- **Local first.** The box works with no internet and opens no inbound ports. Remote access and remote support are
+  optional modules that use an outbound Cloudflare tunnel.
+- **Equipment Home Assistant already supports gets no driver here.** Modules take HA entities as inputs.
+- **A switched-off module costs nothing:** no container, no collector hook, no tile.
+- **Updates never lose settings or history,** and a failed update rolls back on its own.
+
+## Log
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-11-23 | Boiler, propane and notifications become three modules; all alerts go through one HA script (`script.solar_notify`) that the Notifications module configures for the HA phone app, ntfy, or both | One place decides routing, priorities and quiet hours; see [Boiler, propane and notifications](Boiler-propane-and-notifications) |
+| 2026-11-23 | Propane is its own module (level, use, days to empty, fill-ups), not part of the boiler | It is useful without a boiler and also feeds a future propane generator |
+| 2026-11-23 | The boiler reset is an HA automation with limits (1 per 6 h, 2 per 24 h), started only after a week of monitoring-only data | A power-cycle clears a lockout but repeated resets hide a real fault; false faults must be ruled out first |
+| 2026-11-23 | Boiler supply probe on 1-inch PEX is used for a temperature *rise*, not an absolute reading | PEX conducts heat poorly, so the reading is low and slow; the plug's power draw is the first sign the burner runs |
+| 2026-11-23 | Bridge image 2026.11.23-0324 | Describes inverter holding register 237 correctly: the delay after the generator contact opens before the inverter takes generator power again (0.1 min steps) |
+| 2026-11-22 | Home Assistant states reach modules through MQTT statestream | No HA access token has to be created or stored on the box |
+| 2026-11-22 | Voice announcements are their own module with an announce queue | Cameras, the generator and later the boiler all announce through it |
+| 2026-11-22 | The setup page has an *Optional features* switch per module, each module's fields in its own section | One save covers everything; switching a module reaches HA in the same save |
+| 2026-11-22 | Module settings live in `state/modules/<id>.json` as `{version, enabled, settings}` with a migration per module | Older boxes update with nothing to redo; backups include the folder |
+| 2026-11-22 | The wall display page moved to its own file (`setup/display.html`) | Keeps `display.py` small enough to review |
+| 2026-11-22 | Displayed inverter values hold their last reading for 5 minutes when a dongle drops | Metrics go stale the moment a dongle drops, which blanked the totals |
+| 2026-11-22 | Battery health is read only from the inverter that has the BMS link | In a parallel pair only one 6000XP reports BMS data; the other's zeros showed 0 °C, SOH 0 and double the capacity |
+| 2026-11-22 | House energy uses the EPS energy counter when the load counter reads 0 | The 6000XP leaves its load energy counter at 0 |
+| 2026-11-22 | Generator power and energy use the GEN port only while GEN voltage is present and the value is in range | The 6000XP's GEN registers return impossible values with nothing connected |
+| 2026-11-22 | Cameras stay H.264 (Protect *Enhanced Encoding* off) | The kiosk's Chromium cannot play H.265 on a Pi 4 or a Pi 5 |
+| 2026-11-21 | Speech and chimes share one Web Audio context | HDMI audio on the Pi has no mixing, so a second player stays silent |
+| 2026-11-21 | Recommend a Pi 5 with NVMe and an active cooler for boxes with cameras and voice | A Pi 4 reached 85 °C and throttled with cameras and speech running |
+| 2026-11-21 | Release images are zero-filled before compression, with a size check in the build | GitHub release assets are limited to 2 GiB |
+| 2026-11-21 | Updates run through `tools/update.sh` with a health check and automatic rollback | A box on site must never be left broken by an update |
+| 2026-11-21 | Remote access: the box creates its own Cloudflare tunnel from an account and domain entered on the setup page | Owners get HA away from home without opening ports |
+| 2026-11-21 | Backups: restic to a USB stick, key stored on the stick | Restores need nothing but the stick; no cloud account |
+| 2026-11-21 | Home Assistant dashboard and alerts ship as an HA package synced by setup on every run | Box updates can change them without touching the owner's own HA config |
+| 2026-11-20 | Inverters are read through their WiFi dongle with lxp-bridge-go in read-only mode; metrics in VictoriaMetrics, HA through MQTT discovery | No wiring to the inverters; the box cannot change inverter settings |
+| 2026-11-20 | Dongles are found by listening: their heartbeats carry the datalog serial and replies carry the inverter serial | Setup finds inverters without sending anything to them |
+| 2026-11-20 | Raspberry Pi booting a USB SSD, image built by GitHub Actions and attached to each release | Plug-and-play for an owner; SD cards wear out |

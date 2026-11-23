@@ -1,0 +1,168 @@
+*Design written 2026-11-22. Phase 1 (today's features moved into modules) is done as of v0.2.34; the setup page has an Optional features switch per module.*
+
+The solar monitor should become a core plus optional **built-in modules** with one common shape, not an open plugin system. New kinds of equipment (water tanks, boilers, mini splits) come in through the Home Assistant the box already runs, not through device drivers written here. Dedicated modules are written only where they add logic Home Assistant doesn't have.
+
+## Goals and non-goals
+
+The aim is to let each site turn on only what it has, and to add new kinds of equipment without making the two largest files bigger.
+
+**Goals**
+
+- A site chooses its modules on the setup page: cameras, weather, generator, water, heating, mini splits and so on.
+- Every module has the same shape, so adding one touches its own files, not `display.py` and `solar_web.py`.
+- Equipment that Home Assistant already supports needs no new code here: pick its entities and it shows up.
+- A module that is off costs nothing: no service running, no polling, no tile, no setup section.
+- Existing boxes update without losing settings or history.
+
+**Non-goals**
+
+- **No third-party plugins.** Every module lives in this repository, is reviewed and tested here, and ships in a release. See *Security and Pi 4 resources*.
+- **No device drivers** for equipment Home Assistant already handles.
+- **No new user interface framework.** The setup page and the wall display stay plain server-rendered HTML and one page of JavaScript.
+
+## Today
+
+Six features are already optional, but each one is switched on in its own way and wired into the same few large files by hand. `display.py` is 1,325 lines and `solar_web.py` 1,654 lines (v0.2.26).
+
+| Feature | How it's switched on | Where it's wired |
+| --- | --- | --- |
+| Cameras | Camera list in `display.json`; UniFi Protect section | `display.py` (go2rtc config, page slots, sounds), `protect.py`, `solar_web.py` (two setup sections) |
+| Weather | `weather` flag in `display.json` | `wx.py`, `weather.py`, collector loop (30 and 10 min), `display.py` page block, `solar_web.py` (station push endpoints) |
+| Generator | `generator` in `site.json` (none, manual, auto) | `genlog.py`, collector loop (5 min), `display.py` advice, `ha_fields` |
+| Voice announcements | `speak` flag; Compose profile `tts` | `tts.py`, `display.py` sounds, `solar_web.py` progress page |
+| Backup | Compose profile `backup`; USB stick section | `backup.py`, `solar-backup.timer`, `ha_fields` |
+| Remote support | Compose profiles `support` and `tunnel` | `support.py`, `tunnel.py`, `solar_web.py` sections |
+
+The pattern to keep is the Compose profile: an optional service that simply isn't started. The pattern to remove is the rest: a new feature today means edits in the setup page, the collector loop, the wall display page and its data, and the Home Assistant fields, all in shared files.
+
+## At a glance
+
+![architecture · core, modules, Home Assistant](images/modules-architecture.png)
+
+Home Assistant supplies device states; modules add settings, collection, tiles and alerts through one manifest; the core runs them and stays the only code that touches the setup page, display and outputs.
+
+## The module interface
+
+A module is one Python package under `setup/modules/<name>/` with a manifest. The core finds the modules, asks which are enabled, and calls only those. Every contribution is optional: a module provides only the parts it needs.
+
+```python
+# setup/modules/water/__init__.py
+MODULE = Module(
+    id="water",
+    title="Water storage and use",
+    default_enabled=False,
+    requires=["homeassistant"],          # other modules it builds on
+    settings=WaterSettings,               # dataclass: defaults, validation, migration
+    compose_profile=None,                 # or a profile name for an extra service
+    every={300: collect},                 # collector hooks: seconds -> function
+    tiles=[tank_tile, use_tile],          # wall-display tiles
+    alerts=check_alerts,                  # -> list of {id, level, text}
+    ha_fields=ha_fields,                  # extra /api/ha fields
+    dashboard="water.json",               # Grafana dashboard, provisioned when enabled
+    setup_section=setup_section,          # HTML for its setup-page fieldset
+)
+```
+
+| Contribution | What the core does with it |
+| --- | --- |
+| `settings` | Stores them in `state/modules/<id>.json`; renders defaults; validates the form; runs `migrate()` on update |
+| `setup_section` | Adds the module's fieldset to the setup page, with an on/off switch at the top |
+| `compose_profile` | Adds the profile to the stack when enabled, so its service starts; removes it when disabled |
+| `every` | Runs each hook in the collector on its own schedule; a failing hook is logged and retried, never stops the others |
+| `tiles` | Registers tiles with the wall display (see *Wall display*) |
+| `alerts` | Merged into the display's alerts and the Home Assistant alert list |
+| `ha_fields` | Merged into `/api/ha`, prefixed with the module id to avoid clashes |
+| `dashboard` | Copied into Grafana's provisioning folder when enabled, removed when disabled |
+
+Metrics a module writes to VictoriaMetrics are named `<id>_<what>_<unit>` (for example `water_tank_level_percent`), so dashboards and alerts never collide.
+
+Modules talk to the core through a small API (`core.vm_query`, `core.vm_import`, `core.site`, `core.ha_states`), never by importing `display.py` or `solar_web.py`. That keeps the large files from growing and lets each module be tested on its own.
+
+## Home Assistant devices
+
+One generic module, `ha_devices`, turns chosen Home Assistant entities into wall-display tiles, VictoriaMetrics history and alerts. The box already runs Home Assistant (2026.11.2, in the stack), which supports tank sensors, flow meters, boilers, ESPHome devices and multi-zone mini splits (Tuya, Midea, Daikin, Mitsubishi and others). Writing drivers for those here would rebuild that, badly.
+
+**How the states reach the box.** The module writes Home Assistant's `mqtt_statestream` settings into the managed package (as `solar_setup` already does for `packages/solar_monitor.yaml`), listing only the chosen entities. Home Assistant then publishes their states to the box's own Mosquitto, so no Home Assistant token has to be created or stored. A collector hook subscribes, keeps the latest values for the display, and writes numeric states to VictoriaMetrics as `ha_<entity>` with the unit as a label.
+
+**On the setup page**, the user adds entities from a searchable list (read from Home Assistant's registry) and gives each:
+
+- a **tile kind**: level (gauge with low/high marks), temperature, power, on/off, or text
+- a **label** and, for levels, a **capacity** (for example 500 gal) so the tile can show volume as well as percent
+- an optional **alert**: below / above a value for a time, or a state for a time ("pump on for over 30 min")
+
+**Limits.** It shows what Home Assistant knows, nothing more. It does no unit conversions beyond the display's own unit setting. Anything that needs logic across several entities (days of water left, a boiler's temperature difference) belongs in a domain module, which can build on `ha_devices` for its inputs.
+
+## Domain modules
+
+A domain module is worth writing only when it adds logic Home Assistant doesn't have, as the battery-high estimate and the generator advice do for solar. Each takes its inputs from `ha_devices` entities, so it works with any brand of sensor.
+
+| Module | Inputs (HA entities) | What it adds | Wall-display tile |
+| --- | --- | --- | --- |
+| Water | Tank level, optional flow meter, optional well-pump power | Days of storage left at the usual use (last 7 days); daily use; leak alert when water flows steadily at night; pump run time and starts per hour | Tank level, gallons, *about 6 days left* |
+| In-floor heating | Boiler supply and return temperature, burner or pump state, optional fuel level | Supply/return difference, run time and cycles per hour (short-cycling alert), heat delivered when there's a flow reading, fuel days left | Supply/return temperatures, *running 38% of the last hour* |
+| Mini splits | Per zone: climate entity, power, room temperature | Energy per zone and per day, which zone is drawing now, electric-heat use, COP estimate once there is enough steady data (the method from an earlier site's fit) | Zone list: mode, setpoint vs room, watts |
+
+**Order:** water first. It's the simplest, with the clearest everyday value ("how long will the water last"), and the leak alert is a strong reason to have it. Heating and mini splits follow when a site with that equipment can test them.
+
+**Voice announcements** are a module of their own, not part of cameras (decided 2026-11-22). The voice module runs the speech service and offers an announcement service other modules call: cameras for what they see today, and later a stopped boiler, a water leak, or "start the generator" and "the generator can be shut down". The speech service runs only while the voice module is on.
+
+## Wall display
+
+The wall display is the hardest part: its layout is hand-built around today's four tiles, the weather block, the chart and two camera slots. Modules need a **tile registry** that places tiles by priority and pages through what doesn't fit, as the forecast days now do (v0.2.26).
+
+**A tile** is data plus a kind, never HTML from the module. The module returns `{id, kind, title, value, unit, sub, level, priority}`; the page draws a small fixed set of kinds (big number, gauge, bar, list, two-value). Fixed kinds keep the look consistent, keep the page one file, and mean a module can't break the page's script.
+
+**Placement:**
+
+1. Solar, battery, house and generator tiles stay pinned first; they are why the box exists.
+2. Module tiles fill the remaining grid cells in priority order.
+3. A tile in an alert state (low tank, leak, boiler short-cycling) jumps to the first free cell.
+4. When there are more module tiles than cells, the extra ones page through those cells on the same timer as the forecast, with page dots.
+
+**Constraints to keep:** everything is tested in the kiosk's DejaVu Sans font at 1920×1080 and 1280×720; tiles keep the burn-in drift; the page stays light enough for a Pi 4 that also decodes two camera streams.
+
+## Settings, updates and migration
+
+Existing boxes must update to the module version with nothing to redo. Each module's settings live in `state/modules/<id>.json` with a `version` number, and the module's `migrate()` brings older files up to date when the box updates.
+
+- **First update to the module system:** a one-time migration moves today's scattered settings into module files: cameras and weather from `display.json`, generator from `site.json`, the `tts`, `backup`, `support` and `tunnel` profiles from the stack. Each module starts **enabled exactly when the feature was in use before**, so no screen or service changes.
+- **Backups** include `state/modules/`, so a restore brings the module choices back.
+- **Turning a module off** keeps its settings and history; it only stops its service, hooks, tiles and dashboard. Turning it back on resumes where it was.
+- **A module removed in a later release** has its settings file kept but ignored, and its release notes say so.
+- **Safety net:** the existing `update.sh` rollback (restore the previous version if the stack doesn't come back) still covers a bad migration.
+
+## Security and Pi 4 resources
+
+**Why only built-in modules.** The box runs its services as root, holds the site's passwords and API keys, and can be reached through remote support. Code from outside this repository would run with all of that. Keeping modules in the repository means each is reviewed, tested in CI and shipped in a signed-off release, like the rest of the box. This can be revisited later with a sandbox (a separate container with no access to the host or secrets), but not in this design.
+
+**Resources.** Today's box already runs nine services plus the kiosk browser decoding camera streams. To keep a Pi 4 comfortable:
+
+- A disabled module costs nothing: no container, no collector hook, no page code running.
+- Collector hooks share the existing collector process; no new process per module.
+- `ha_devices` reuses the box's Home Assistant and Mosquitto; it adds no service.
+- A module that needs its own service (like `tts` today) declares a Compose profile and states its memory use on its setup section.
+
+## Rollout
+
+Three phases, each a series of normal-sized PRs and releases. Each phase starts only when the previous one's gate is met.
+
+1. **Move today's features into modules, with no behaviour change.** Build the module interface and the core's loader, then move cameras, weather, generator, voice, backup and remote support into it one PR at a time, plus the one-time settings migration.
+   - Gate: the test box and the first field box update through every release with identical screens, settings and Home Assistant fields; `display.py` and `solar_web.py` are well under half their size.
+2. **Add `ha_devices` and the tile registry.** Statestream setup, the entity picker on the setup page, the fixed tile kinds, priority placement and paging.
+   - Gate: a site shows at least three Home Assistant entities (for example a tank level, a temperature and a switch) on the wall display and in Grafana, with an alert that fires and clears.
+3. **Domain modules, one at a time,** starting with water, then heating and mini splits when a site with that equipment can test them.
+   - Gate per module: a week of real data on a site that has the equipment, and its numbers checked by hand (as with the battery-high estimate).
+
+Phase 1 is most of the work but carries no feature risk: it is the refactor every later phase depends on.
+
+**Setup page (decided 2026-11-22).** Weather, cameras and voice keep their settings in the setup page's main form, so phase 1 reorganizes that page instead of keeping it identical. An **Optional features** fieldset at the top has one switch per module, and each module's fields get their own fieldset under the same Save. The gate for these steps: the wall display, Home Assistant fields and saved settings stay identical, and the setup page changes only in layout.
+
+**Progress:** backups (v0.2.27), remote access and remote support (v0.2.29), feature switches and weather (PR #57). Next: voice, then cameras, then the generator.
+
+## Open questions
+
+- [ ] Is MQTT statestream the right way to get Home Assistant states, or should the box create a Home Assistant token and use its API (needed anyway if a module ever controls a device)? Yes
+- [ ] Should modules ever **control** equipment (turn off a mini split's electric heat on low battery, as another site does), or only monitor? Control needs confirmation rules and a much higher bar for testing. Answer: modules should not control equipment, that should be handled by automation within HA and not done external to it.
+- [ ] Which sites can test which modules: who has a water tank sensor, a boiler, multi-zone mini splits?
+- [ ] Is the Pi 4 the minimum hardware, or should module-heavy sites be pointed to a Pi 5?
+- [ ] Does Grafana stay per-module dashboards, or one site dashboard that grows a row per enabled module?
