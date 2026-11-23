@@ -14,24 +14,33 @@ Between the boiler and the floors is a **Hydro-Smart HSPS120LT pump panel**: a b
 
 ![heating system · what is powered from where, and where the probes go](images/boiler-heating-system.png)
 
-The thermostat's call for heat is the heating demand, the water pump's power shows a hot-water draw, the boiler plug's power draw shows what the boiler is doing, and the three probes show whether heat is made and delivered.
+The thermostat's call for heat is the heating demand, probe 5 on the hot-water outlet shows a hot-water draw (the water pump's power backs it up), the boiler plug's power draw shows what the boiler is doing, and the other probes show whether heat is made and delivered.
 
 ## Hardware
 
-The box needs two radios and seven devices: two metering plugs, three probes, the Mopeka tank sensor and the thermostat.
+The temperatures come from DS18B20 probes on a wired, PoE-powered ESP32 board running ESPHome; the rest is two metering plugs, the Mopeka tank sensor and the thermostat.
 
-| Part | Radio | What it does | Must have |
+| Part | Connection | What it does | Must have |
 | --- | --- | --- | --- |
-| Zigbee coordinator (USB) | Zigbee | Talks to the plugs and probes | Short USB extension, away from the SSD's USB 3 port |
+| ESP32 PoE board (for example Olimex ESP32-POE-ISO) | Ethernet (PoE) | Reads the probes; ESPHome, connected to Home Assistant | Isolated PoE near the plumbing and the boiler's ground; a PoE switch port or injector; one board near the boiler and manifold, or one at each if they are far apart |
+| Probe 1: floor supply | DS18B20 on the board's 1-Wire bus | In the manifold's supply well | Stainless waterproof probe with silicone cable; thermal paste in the well |
+| Probe 2: floor return | DS18B20 | In the manifold's return well | As probe 1 |
+| Probe 3: boiler supply | DS18B20 | On the metal fitting at the boiler outlet | Clamped with paste, insulated over |
+| Probe 4: boiler return | DS18B20 | On the boiler's return fitting | As probe 3 |
+| Probe 5: hot-water outlet | DS18B20 | On the combi's domestic hot-water outlet pipe: jumps within seconds of any hot-water draw | As probe 3 |
+| Probe 6: slab | DS18B20 | In a sensor conduit in the slab if one was poured (mid-floor, between two tubes), else on the floor surface in an inside spot out of the sun | Monitoring only: the thermostat's air temperature stays in control |
+| Optional: heat-call sense | 24 VAC input on the board | The Taco SR501's call to the boiler, wired, independent of the Z-Wave thermostat | An isolated 24 VAC sensing input (optocoupler) |
+| Optional: pump current | Current clamps on the board | The panel's boiler and floor pumps actually running | Split-core clamps, one per pump |
+| Metering plug, boiler | Zigbee, or Wi-Fi with ESPHome or Shelly firmware | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
+| Metering plug, water pump (120 V) | As the boiler's | Backup hot-water signal (the pump also runs for cold water) | The same model as the boiler's; power-on state **on**; the pump's nameplate running amps well under the plug's 15 A; monitoring only: no automation switches it |
+| Zigbee coordinator (USB) | Zigbee | Only if the plugs are Zigbee | Short USB extension, away from the SSD's USB 3 port |
 | Z-Wave controller (USB) | Z-Wave | Talks to the thermostat | 800-series, US frequency |
-| Metering plug, boiler | Zigbee | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
-| Metering plug, water pump (120 V) | Zigbee | Shows when water is drawn (a hot-water draw runs the boiler without a heat call) | The same model as the boiler's plug; power-on state **on**; the pump's running amps on its nameplate well under the plug's 15 A, since a motor draws several times that for a moment when it starts; monitoring only: no automation switches it and its switch is left off the dashboards |
-| Probe sensors 1 and 2 | Zigbee | Floor supply and return, in the manifold wells | Probe rated past 100 °C; the wells fit them; thermal paste in the well |
-| Probe sensor 3 | Zigbee | Boiler loop supply, on the metal fitting at the boiler outlet | Clamped with paste and insulated over |
-| Tank level sensor | Bluetooth | Mopeka Pro Check on the 500 gal horizontal tank, above ground | No wiring; the box already reads Mopeka sensors over Bluetooth |
-| Thermostat | Z-Wave | Call for heat, room temperature | Already chosen: 24 V with batteries, on the loop controls' supply |
+| Tank level sensor | Bluetooth | Mopeka Pro Check on the 500 gal horizontal tank, above ground | Built: the propane module (v0.2.37) |
+| Thermostat | Z-Wave | Honeywell T6 Z-Wave: call for heat, room temperature | 24 V with batteries, on the loop controls' supply; on an inside ground-floor wall, out of the sun and away from the stairwell |
 
-**Probe 3** goes on the metal fittings that come straight out of the boiler, not on the 1-inch PEX: metal passes the heat through, so the probe sees the supply within a minute of the burner lighting.
+**Probe wiring.** One 1-Wire bus per board, run from sensor to sensor in a line (not a star), three wires (not parasite power), with a 4.7 kΩ pull-up, or about 2.2 kΩ on long runs; twisted pair such as Cat5 works for tens of feet. Every DS18B20 has its own address: when setting up, warm each probe in a hand and note which address moves.
+
+**Probe accuracy.** Each DS18B20 is ±0.5 °C, so a difference between two probes can be off by up to about 2 °F, around 12% of a 15 °F floor difference. The boiler module zeroes each pair against each other (1 and 2, 3 and 4) whenever the pumps have been off long enough for both to read the same, and keeps the learned offsets. Putting the probes in one cup of water before installing gives a first offset.
 
 ## Notifications module
 
@@ -77,11 +86,11 @@ The module combines the signals into one boiler state (idle, heating, hot water,
 
 | Run | Signals |
 | --- | --- |
-| Hot water | Burner power while the water pump is running (or within 2 minutes of it), and probe 3 not rising |
-| Heating | Burner power while the thermostat calls and the water pump is idle, and probe 3 rising |
+| Hot water | Burner power while probe 5 (hot-water outlet) is rising or hot; the water pump running backs it up |
+| Heating | Burner power while the thermostat (or the wired heat-call sense) calls, probe 5 idle, and probe 3 rising |
 | Unclear | Anything else: logged, never acted on |
 
-The water pump runs for any draw, hot or cold, and a pressure tank lets small draws pass without it, so the pump is a hint, not proof; the module learns how often a burner run with the pump on turns out to be hot water. Fault rules only look at heating, and pause during a hot-water draw and for 10 minutes after it.
+Probe 5 answers within seconds of a hot-water draw, so it decides; the water pump runs for cold water too and a pressure tank lets small draws pass without it, so the pump is only a backup when probe 5 is offline. Fault rules only look at heating, and pause during a hot-water draw and for 10 minutes after it.
 
 **Outdoor reset.** The boiler aims for a cooler supply in mild weather, so "cold" and "too hot" are learned against outdoor temperature (from the box's weather data) rather than fixed numbers.
 
@@ -137,7 +146,7 @@ For example, 4 GPM with probe 1 at 110 °F and probe 2 at 95 °F is 30,000 BTU/h
 
 **Sizing check.** The measured heat loss (BTU/h per °F) times the difference between indoor and the local design temperature gives the heat needed on the coldest days; the module compares it with the boiler's heating output and with what the slab can deliver (about 25 to 35 BTU/h per square foot of floor at comfortable floor temperatures), and says which one runs out first.
 
-**Accuracy.** The manifold's sight-glass flow meters and the clamped probes are not calibrated: expect about ±10 to 15% on heat delivered. Good enough to follow trends week to week and season to season; a calibrated heat meter in the boiler loop stays possible later, and would also count heat lost before the manifold.
+**Accuracy.** The manifold's sight-glass flow meters are not calibrated, and the DS18B20 pair is good to about ±1 °C on the difference before the box zeroes it: expect about ±10 to 15% on heat delivered at first, better once the offsets are learned. Good enough to follow trends week to week and season to season; a calibrated heat meter stays possible later, and would also count heat lost before the manifold. Probe 6 (slab) lets the heat-loss and efficiency estimates count the heat the slab stores, so they settle faster.
 
 ## Software on the box
 
@@ -145,25 +154,27 @@ Everything follows the existing module pattern: settings in `state/modules/<id>.
 
 | Piece | Kind | What it adds |
 | --- | --- | --- |
-| Zigbee2MQTT | Compose profile `zigbee` | Coordinator on the existing Mosquitto; devices appear in HA through MQTT discovery; pairing linked from the setup page |
+| ESPHome probe board | On the network, not on the box | The probes and optional sensing inputs, connected to Home Assistant's ESPHome integration |
+| Home Assistant states for the modules | MQTT statestream in the box's HA package, a listener in the collector | The boiler module reads the probes, plugs and thermostat without a Home Assistant token; Mosquitto stays local to the box |
 | Z-Wave JS UI | Compose profile `zwave` | Controller for the thermostat; HA's Z-Wave integration connected by the setup |
-| `notifications` module | Module | Channels, priorities, quiet hours, sent log; writes `script.solar_notify` into the HA package |
-| `propane` module | Module + collector job | Level, use, days to empty, fill log; HA sensors; display card |
-| `boiler` module | Module + collector job | Device choice, learned power levels, boiler state, reset log; display card and page with the loop drawing |
+| Zigbee2MQTT | Compose profile `zigbee` | Only if the metering plugs are Zigbee (Wi-Fi plugs with ESPHome or Shelly firmware need nothing on the box) |
+| `notifications` module | Module (v0.2.36) | Channels, priorities, quiet hours, sent log; routes `script.solar_notify` |
+| `propane` module | Module + container (v0.2.37) | Level, use, days to empty, fill log; HA sensors; card and page |
+| `boiler` module | Module + collector job | Device choice, probe offsets, learned power levels, boiler state, heat delivered, reset log; card and page with the loop drawing |
 | Boiler reset automation | HA package | The only part that switches anything; reads the module's state and limits, calls `script.solar_notify` |
 
-The two radio containers are switched on by the modules that need them, the way the cameras module turns on go2rtc.
+The radio containers are switched on by the modules that need them, the way the cameras module turns on go2rtc.
 
 ## Rollout
 
 Each step is its own PR and release; the boiler resets come last, after a week of watching.
 
 1. ~~**Notifications module.**~~ Done: v0.2.36 (PR #65). HA app and ntfy channels, the wall display for critical alerts; the existing solar alerts go through it. Self-hosted ntfy on the box comes later.
-2. **Radios.** Zigbee2MQTT and Z-Wave JS containers with pairing from the setup page. Tested with simulated devices in the test HA first.
-3. **Propane module.** Mopeka Pro Check over Bluetooth; can ship before the boiler hardware arrives.
-4. **Boiler module, monitoring only.** One week of learning power levels, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
+2. ~~**Propane module.**~~ Done: v0.2.37 (PR #66). Mopeka Pro Check through pro-check-server.
+3. **Probe board and radios.** The ESPHome configuration for the ESP32 PoE board (probes, optional heat-call sense and pump clamps) kept in the repository; Home Assistant states for the modules (statestream); Z-Wave JS for the thermostat; Zigbee2MQTT only if the plugs are Zigbee. Tested with simulated devices in the test HA first.
+4. **Boiler module, monitoring only.** One week of learning power levels, probe offsets, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
 5. **Boiler resets on.** With the limits above.
-6. **Efficiency and heat output.** Floor flow and specs on the setup page; heat delivered, the house's heat loss and boiler heating efficiency.
+6. **Efficiency and heat output.** Floor flow, heating fluid and specs in the module settings; heat delivered, the house's heat loss and boiler heating efficiency.
 
 ## Open questions
 
