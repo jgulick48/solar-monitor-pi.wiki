@@ -18,6 +18,9 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-23 | Modules show on the wall display as panels: one main panel (Solar by default, or a module) keeps its tiles on top; the others take turns in the chart's place | The owner's choice over sharing the camera slots: no camera time lost, and the most important system stays in sight |
+| 2026-11-23 | A module's panel is data (title, level, note, tiles), drawn by the page; panels with an alert come first | Consistent look, one page file, and no module can break the display's script |
+| 2026-11-23 | The boiler's floor flow (GPM) and heating fluid are settings now, ahead of the efficiency step | So the boiler panel can show the heat delivered to the floor as soon as the flow is known |
 | 2026-11-23 | Boiler module v0.2.40 is monitoring only: the three reset fault rules are logged, never acted on | One week of real data first, to find false faults before anything switches the boiler |
 | 2026-11-23 | Probe offsets are learned on the box (after 30 quiet minutes), and a pair over 2 °C apart at rest is flagged, not learned | A learned offset can't hide a probe that has slipped out of its well |
 | 2026-11-23 | The boiler plug's power levels are learned (k-means on a day of readings) or set by hand | Each boiler draws differently; a manual threshold covers a plug that reads oddly |

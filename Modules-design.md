@@ -108,16 +108,16 @@ A domain module is worth writing only when it adds logic Home Assistant doesn't 
 
 ## Wall display
 
-The wall display is the hardest part: its layout is hand-built around today's four tiles, the weather block, the chart and two camera slots. Modules need a **tile registry** that places tiles by priority and pages through what doesn't fit, as the forecast days now do (v0.2.26).
+The wall display's layout is hand-built around the solar tiles, the weather block, the chart and two camera slots. Modules get on it through **panels** (decided 2026-11-23, PR #71), not by changing that layout.
 
-**A tile** is data plus a kind, never HTML from the module. The module returns `{id, kind, title, value, unit, sub, level, priority}`; the page draws a small fixed set of kinds (big number, gauge, bar, list, two-value). Fixed kinds keep the look consistent, keep the page one file, and mean a module can't break the page's script.
+**A panel** is data, never HTML from the module: a title, an alert level (none, warning, red), a short note, and up to eight tiles, each a label, a value, a line under it, a colour from the display's own set, and an optional bar. The page draws every panel the same way, so the look stays consistent, the page stays one file, and a module can't break its script. A module whose panel fails is left out, not the whole screen.
 
-**Placement:**
+**Main panel and rotation:**
 
-1. Solar, battery, house and generator tiles stay pinned first; they are why the box exists.
-2. Module tiles fill the remaining grid cells in priority order.
-3. A tile in an alert state (low tank, leak, boiler short-cycling) jumps to the first free cell.
-4. When there are more module tiles than cells, the extra ones page through those cells on the same timer as the forecast, with page dots.
+1. One panel is the **main panel**, chosen under Setup → Screen. Its tiles stay on top all the time. Solar is the default; a module can take its place (a site that mostly cares about its heating can put the boiler there).
+2. The other panels **take turns in the chart's place**: the solar chart, then each module's panel (and the solar figures, when a module is the main panel), every 15 seconds by default (10 to 60), with page dots. The cameras keep their own slots and their own rotation.
+3. A panel with an alert comes first in the order, and one that turns red is shown at once; its note also stays in the notes row while it waits its turn.
+4. `?panel=<id>` on the display's address pins one panel, for testing and screenshots, like `?layout=`.
 
 **Constraints to keep:** everything is tested in the kiosk's DejaVu Sans font at 1920×1080 and 1280×720; tiles keep the burn-in drift; the page stays light enough for a Pi 4 that also decodes two camera streams.
 
