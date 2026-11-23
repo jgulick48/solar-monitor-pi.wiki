@@ -1,4 +1,4 @@
-*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36), Propane (v0.2.37), the probe board and radios (v0.2.38), Home Assistant states for the modules (v0.2.39) and the boiler module's monitoring (v0.2.40) are built; the resets and the efficiency figures are next; see Rollout and Open questions.*
+*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36), Propane (v0.2.37), the probe board and radios (v0.2.38), Home Assistant states for the modules (v0.2.39) the boiler module's monitoring (v0.2.40), wall-display panels (v0.2.41) and the boiler resets (v0.2.42) are built; the efficiency figures are next; see Rollout and Open questions.*
 
 ## Summary
 
@@ -117,6 +117,13 @@ A modulating boiler stops when its water is hot, so a stop only counts when the 
 
 **Safe to reset** means all of these: the plug, the probes and the thermostat are online; propane is above 10% with a recent reading; the heating season switch is on; and the reset limit is not reached. **Heat back** means the burner draws power, probe 3 rises at least 5 °C, and probe 1 starts climbing within 20 minutes. The floors respond slowly, so probe 1 only has to rise, not reach a target.
 
+**Built in v0.2.42** (PR #72), off by default and turned on in two places: *Automatic resets* in the box's boiler setup (which needs the plug's switch and power and the thermostat or the wired call for heat, and warns until a week of monitoring has passed), and Home Assistant's *Boiler automatic resets* switch, which starts off and turns resets off for the summer. The box decides and Home Assistant switches:
+
+- Every minute the box works out whether a reset may run (the checks above) and publishes it to Home Assistant (*Site boiler reset allowed*, *state* and *blocked*, with the reason).
+- The module writes its own Home Assistant package, `packages/solar_boiler.yaml`. Its automation asks the box to start (the box records the attempt, so it counts towards the limits, or refuses), notifies, turns the plug off for 30 seconds and on again, waits for the box's verdict and notifies *Boiler running again* or *Boiler did not restart* (critical). A second automation turns the plug back on if a reset ever leaves it off (Home Assistant restarted in the middle).
+- A fault the box won't reset sends a critical alert with the reason (*propane low (8%): a reset won't help*, *1 reset in the last 6 hours*), and so does one Home Assistant hasn't acted on within 10 minutes.
+- Tested end to end on the test box with simulated devices in Home Assistant: fault, reset, plug off 32 seconds, heat back after 4.6 minutes.
+
 **Limits.** At most 1 reset per 6 hours and 2 per 24 hours. Once reached, faults only notify until someone presses *Clear* on the boiler page or 24 hours of normal running pass. Every attempt is logged with its fault, the readings and the result.
 
 **Alerts that never reset anything:**
@@ -171,8 +178,8 @@ Everything follows the existing module pattern: settings in `state/modules/<id>.
 | Zigbee2MQTT | Compose profile `zigbee` | Talks to the network Zigbee coordinator; the plugs and any Zigbee devices added later appear in Home Assistant through MQTT discovery |
 | `notifications` module | Module (v0.2.36) | Channels, priorities, quiet hours, sent log; routes `script.solar_notify` |
 | `propane` module | Module + container (v0.2.37) | Level, use, days to empty, fill log; HA sensors; card and page |
-| `boiler` module | Module + collector job (v0.2.40, monitoring only) | Device choice (a picker per role from Home Assistant's temperature sensors: floor supply, floor return and boiler supply required, the rest optional, each showing what it adds), probe offsets, learned power levels, boiler state, heat delivered, reset log; card and page with the loop drawing |
-| Boiler reset automation | HA package | The only part that switches anything; reads the module's state and limits, calls `script.solar_notify` |
+| `boiler` module | Module + collector job (v0.2.40; resets v0.2.42) | Device choice (a picker per role from Home Assistant's temperature sensors: floor supply, floor return and boiler supply required, the rest optional, each showing what it adds), probe offsets, learned power levels, boiler state, heat delivered, reset log; card and page with the loop drawing |
+| Boiler reset automation | HA package `solar_boiler.yaml`, written by the boiler module (v0.2.42) | The only part that switches anything; reads the module's state and limits, calls `script.solar_notify` |
 
 The radio containers are switched on by the modules that need them, the way the cameras module turns on go2rtc.
 
@@ -184,7 +191,7 @@ Each step is its own PR and release; the boiler resets come last, after a week o
 2. ~~**Propane module.**~~ Done: v0.2.37 (PR #66). Mopeka Pro Check through pro-check-server.
 3. ~~**Probe board and radios.**~~ Done: the ESPHome configuration for the Waveshare ESP32-P4-ETH board (PR #68), Z-Wave JS and Zigbee2MQTT (v0.2.38), and Home Assistant states for the modules through statestream, kept in VictoriaMetrics (v0.2.39, PR #69).
 4. **Boiler module, monitoring only.** Built: v0.2.40 (PR #70); the week starts once the probe board, the plugs and the thermostat are in Home Assistant and the module is on. One week of learning power levels, probe offsets, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
-5. **Boiler resets on.** With the limits above.
+5. ~~**Boiler resets on.**~~ Built: v0.2.42 (PR #72), with the limits above; turned on at the site once a week of monitoring has been reviewed.
 6. **Efficiency and heat output.** Floor flow, heating fluid and specs in the module settings; heat delivered, the house's heat loss and boiler heating efficiency.
 
 ## Open questions

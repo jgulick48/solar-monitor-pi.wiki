@@ -18,6 +18,10 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-23 | Boiler resets: the box decides whether a reset may run; a Home Assistant automation in the box's own package does the switching and asks the box first | Modules only monitor; the box records each attempt before the plug moves, so the limits can't be bypassed by a repeat trigger |
+| 2026-11-23 | Resets need two switches: the box's setting and Home Assistant's *Boiler automatic resets* (starts off) | A deliberate step to turn on, and an easy summer off in Home Assistant |
+| 2026-11-23 | Reaching 2 resets in 24 hours locks resets until *Clear* or 24 hours without a fault; Clear restarts the count | A boiler that keeps failing needs a person, not more power cycles |
+| 2026-11-23 | Home Assistant's token for the box goes in an Authorization header (module routes read it from there) | Home Assistant logs a rest_command's payload on an error; tokens stay out of it |
 | 2026-11-23 | Modules show on the wall display as panels: one main panel (Solar by default, or a module) keeps its tiles on top; the others take turns in the chart's place | The owner's choice over sharing the camera slots: no camera time lost, and the most important system stays in sight |
 | 2026-11-23 | A module's panel is data (title, level, note, tiles), drawn by the page; panels with an alert come first | Consistent look, one page file, and no module can break the display's script |
 | 2026-11-23 | The boiler's floor flow (GPM) and heating fluid are settings now, ahead of the efficiency step | So the boiler panel can show the heat delivered to the floor as soon as the flow is known |
