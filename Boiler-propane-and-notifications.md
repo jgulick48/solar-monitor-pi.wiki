@@ -31,9 +31,9 @@ The temperatures come from DS18B20 probes on a wired, PoE-powered ESP32 board ru
 | Probe 6: slab | DS18B20 | In a sensor conduit in the slab if one was poured (mid-floor, between two tubes), else on the floor surface in an inside spot out of the sun | Monitoring only: the thermostat's air temperature stays in control |
 | Optional: heat-call sense | 24 VAC input on the board | The Taco SR501's call to the boiler, wired, independent of the Z-Wave thermostat | An isolated 24 VAC sensing input (optocoupler) |
 | Optional: pump current | Current clamps on the board | The panel's boiler and floor pumps actually running | Split-core clamps, one per pump |
-| Metering plug, boiler | Zigbee, or Wi-Fi with ESPHome or Shelly firmware | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
+| Metering plug, boiler | Zigbee | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
 | Metering plug, water pump (120 V) | As the boiler's | Backup hot-water signal (the pump also runs for cold water) | The same model as the boiler's; power-on state **on**; the pump's nameplate running amps well under the plug's 15 A; monitoring only: no automation switches it |
-| Zigbee coordinator (USB) | Zigbee | Only if the plugs are Zigbee | Short USB extension, away from the SSD's USB 3 port |
+| Zigbee coordinator (PoE, for example an SMLIGHT SLZB-06) | Zigbee | The metering plugs now, and Zigbee devices added later | On Ethernet in a central spot, no USB on the box; Zigbee2MQTT reaches it over the network; a Zigbee channel clear of the Wi-Fi (15, 20 or 25) |
 | Z-Wave controller (USB) | Z-Wave | Talks to the thermostat | 800-series, US frequency |
 | Tank level sensor | Bluetooth | Mopeka Pro Check on the 500 gal horizontal tank, above ground | Built: the propane module (v0.2.37) |
 | Thermostat | Z-Wave | Honeywell T6 Z-Wave: call for heat, room temperature | 24 V with batteries, on the loop controls' supply; on an inside ground-floor wall, out of the sun and away from the stairwell |
@@ -157,7 +157,7 @@ Everything follows the existing module pattern: settings in `state/modules/<id>.
 | ESPHome probe board | On the network, not on the box | The probes and optional sensing inputs, connected to Home Assistant's ESPHome integration |
 | Home Assistant states for the modules | MQTT statestream in the box's HA package, a listener in the collector | The boiler module reads the probes, plugs and thermostat without a Home Assistant token; Mosquitto stays local to the box |
 | Z-Wave JS UI | Compose profile `zwave` | Controller for the thermostat; HA's Z-Wave integration connected by the setup |
-| Zigbee2MQTT | Compose profile `zigbee` | Only if the metering plugs are Zigbee (Wi-Fi plugs with ESPHome or Shelly firmware need nothing on the box) |
+| Zigbee2MQTT | Compose profile `zigbee` | Talks to the network Zigbee coordinator; the plugs and any Zigbee devices added later appear in Home Assistant through MQTT discovery |
 | `notifications` module | Module (v0.2.36) | Channels, priorities, quiet hours, sent log; routes `script.solar_notify` |
 | `propane` module | Module + container (v0.2.37) | Level, use, days to empty, fill log; HA sensors; card and page |
 | `boiler` module | Module + collector job | Device choice, probe offsets, learned power levels, boiler state, heat delivered, reset log; card and page with the loop drawing |
@@ -171,7 +171,7 @@ Each step is its own PR and release; the boiler resets come last, after a week o
 
 1. ~~**Notifications module.**~~ Done: v0.2.36 (PR #65). HA app and ntfy channels, the wall display for critical alerts; the existing solar alerts go through it. Self-hosted ntfy on the box comes later.
 2. ~~**Propane module.**~~ Done: v0.2.37 (PR #66). Mopeka Pro Check through pro-check-server.
-3. **Probe board and radios.** The ESPHome configuration for the ESP32 PoE board (probes, optional heat-call sense and pump clamps) kept in the repository; Home Assistant states for the modules (statestream); Z-Wave JS for the thermostat; Zigbee2MQTT only if the plugs are Zigbee. Tested with simulated devices in the test HA first.
+3. **Probe board and radios.** The ESPHome configuration for the ESP32 PoE board (probes, optional heat-call sense and pump clamps) kept in the repository; Home Assistant states for the modules (statestream); Z-Wave JS for the thermostat; Zigbee2MQTT for the network coordinator. Tested with simulated devices in the test HA first.
 4. **Boiler module, monitoring only.** One week of learning power levels, probe offsets, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
 5. **Boiler resets on.** With the limits above.
 6. **Efficiency and heat output.** Floor flow, heating fluid and specs in the module settings; heat delivered, the house's heat loss and boiler heating efficiency.
