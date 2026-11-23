@@ -18,6 +18,8 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-23 | Propane for heating = the tank's daily drop split by the boiler's burner time (heating, hot water, other) | The boiler has no fuel meter; burner time is the one share the box measures, and the tank's total keeps the sum right |
+| 2026-11-23 | Heat loss and efficiency are shown over 7 and 28 days, each only after 3 days that give it | Single days swing with sun, wind and stored slab heat; a week follows trends |
 | 2026-11-23 | Boiler resets: the box decides whether a reset may run; a Home Assistant automation in the box's own package does the switching and asks the box first | Modules only monitor; the box records each attempt before the plug moves, so the limits can't be bypassed by a repeat trigger |
 | 2026-11-23 | Resets need two switches: the box's setting and Home Assistant's *Boiler automatic resets* (starts off) | A deliberate step to turn on, and an easy summer off in Home Assistant |
 | 2026-11-23 | Reaching 2 resets in 24 hours locks resets until *Clear* or 24 hours without a fault; Clear restarts the count | A boiler that keeps failing needs a person, not more power cycles |

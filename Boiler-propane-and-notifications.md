@@ -1,4 +1,4 @@
-*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36), Propane (v0.2.37), the probe board and radios (v0.2.38), Home Assistant states for the modules (v0.2.39) the boiler module's monitoring (v0.2.40), wall-display panels (v0.2.41) and the boiler resets (v0.2.42) are built; the efficiency figures are next; see Rollout and Open questions.*
+*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36), Propane (v0.2.37), the probe board and radios (v0.2.38), Home Assistant states for the modules (v0.2.39) the boiler module's monitoring (v0.2.40), wall-display panels (v0.2.41) the boiler resets (v0.2.42) and the efficiency figures (v0.2.43) are built: every step of the rollout; see Rollout and Open questions.*
 
 ## Summary
 
@@ -137,6 +137,8 @@ A modulating boiler stops when its water is hot, so a stop only counts when the 
 
 ## Efficiency and heat output
 
+**Built in v0.2.43** (PR #73). The settings below are in the box's boiler setup (the floor flow and fluid since v0.2.41). The boiler page shows, for the last 7 and 28 finished days: heat to the floor, the house's heat loss (BTU/h per °F, from days at least 5 °F apart), the boiler's heating efficiency (91,500 BTU per gallon of propane), gallons per degree day and the heating cost, short cycling (heating runs, median length, share under 10 minutes), the sizing check, and a daily table. Indoor is the thermostat's room temperature, outdoor the forecast's. The propane page splits each day's use into heating, hot water and other while the boiler module is on. Each figure waits for 3 days that give it. Home Assistant gets *Site floor heat today*, *Site house heat loss* and *Site boiler efficiency*.
+
 Heat delivered to the floors is measured from the manifold's own flow meters and the two manifold probes, so no extra meter is needed. A few boiler and building specs are entered once; the rest is measured.
 
 | Entered once (boiler module settings) | Used for |
@@ -192,7 +194,7 @@ Each step is its own PR and release; the boiler resets come last, after a week o
 3. ~~**Probe board and radios.**~~ Done: the ESPHome configuration for the Waveshare ESP32-P4-ETH board (PR #68), Z-Wave JS and Zigbee2MQTT (v0.2.38), and Home Assistant states for the modules through statestream, kept in VictoriaMetrics (v0.2.39, PR #69).
 4. **Boiler module, monitoring only.** Built: v0.2.40 (PR #70); the week starts once the probe board, the plugs and the thermostat are in Home Assistant and the module is on. One week of learning power levels, probe offsets, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
 5. ~~**Boiler resets on.**~~ Built: v0.2.42 (PR #72), with the limits above; turned on at the site once a week of monitoring has been reviewed.
-6. **Efficiency and heat output.** Floor flow, heating fluid and specs in the module settings; heat delivered, the house's heat loss and boiler heating efficiency.
+6. ~~**Efficiency and heat output.**~~ Built: v0.2.43 (PR #73); the figures start once the floor flow is entered. Floor flow, heating fluid and specs in the module settings; heat delivered, the house's heat loss and boiler heating efficiency.
 
 ## Open questions
 
