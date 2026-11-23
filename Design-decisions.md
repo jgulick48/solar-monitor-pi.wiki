@@ -18,6 +18,10 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-23 | Boiler module v0.2.40 is monitoring only: the three reset fault rules are logged, never acted on | One week of real data first, to find false faults before anything switches the boiler |
+| 2026-11-23 | Probe offsets are learned on the box (after 30 quiet minutes), and a pair over 2 °C apart at rest is flagged, not learned | A learned offset can't hide a probe that has slipped out of its well |
+| 2026-11-23 | The boiler plug's power levels are learned (k-means on a day of readings) or set by hand | Each boiler draws differently; a manual threshold covers a plug that reads oddly |
+| 2026-11-23 | The "water pump ran, burner didn't" alert is left out of v0.2.40 | The pump also runs for cold water; the monitoring week decides whether it is useful |
 | 2026-11-23 | Probe board: Waveshare ESP32-P4-ETH with its PoE module, two 1-Wire buses (boiler room, and the slab with a near and a far probe) | The board the owner bought; 1-Wire has no five-probe limit, but the long slab run on its own bus keeps the boiler bus clean |
 | 2026-11-23 | Three probes required (floor supply, floor return, boiler supply); boiler return, hot-water outlet and the two slab probes optional | Heat delivered and boiler firing need only those three; each optional probe adds accuracy, with a fallback where one exists (the water pump's plug for hot water) |
 | 2026-11-23 | The boiler module picks each probe role from Home Assistant's temperature sensors (required roles marked) instead of fixed entity names | Probes can be renamed, and a sensor from another device can fill a role |

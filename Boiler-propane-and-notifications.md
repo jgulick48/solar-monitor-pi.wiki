@@ -1,4 +1,4 @@
-*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36) and Propane (v0.2.37) are built; the rest is planned; see Rollout and Open questions.*
+*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36), Propane (v0.2.37), the probe board and radios (v0.2.38), Home Assistant states for the modules (v0.2.39) and the boiler module's monitoring (v0.2.40) are built; the resets and the efficiency figures are next; see Rollout and Open questions.*
 
 ## Summary
 
@@ -81,6 +81,16 @@ The module adds a propane card to the wall display, a page with level and use ov
 
 ## Boiler module
 
+**Monitoring built in v0.2.40** (PR #70); the resets come after a week of it has been reviewed. What is built:
+
+- **Setup:** a field for each role that lists Home Assistant's entities of the right kind (temperature sensors for the probes, a `climate` entity for the thermostat, power sensors for the plugs, current sensors for the clamps), with each one's value now. Floor supply, floor return and boiler supply are required; the thermostat and the boiler plug's power are recommended, because the fault rules need them; the rest are optional and each says what it adds. The chosen entities go through the Home Assistant state feed and are kept in VictoriaMetrics.
+- **Learned:** each probe pair's offset (after 30 quiet minutes: no call, burner off, temperatures steady; a pair over 2 °C apart at rest is flagged as a probe problem instead), and the boiler plug's three power levels from a day of readings (or a burner threshold entered in setup).
+- **Every minute:** the state (idle, heating, hot water, unclear), burner runs with their kind and length, per-day burner, heating and hot-water minutes, and the boiler supply against the outdoor temperature (the outdoor reset curve).
+- **Fault rules** as below, **logged only**. Until the curve is learned, "the supply is cold" means it has fallen to within 2 °C of the floor return.
+- **Alerts** through the notifications module: floor supply too hot, freeze risk, sensors offline for 30 minutes (switchable). The burner running 30 minutes with no call and no draw is logged. The water pump running without the burner is left out for now: the pump also runs for cold water, so the monitoring week has to show whether it is useful first.
+- **Without the boiler plug** the burner can't be seen: heating is judged from the floor difference and the fault rules stay off.
+- `/boiler` page, a start-page card, Home Assistant sensors (*Site boiler state*, *Site boiler fault*, *Site floor heat difference*, *Site boiler burner today*) and `boiler_*` metrics.
+
 The module combines the signals into one boiler state (idle, heating, hot water, fault) and the HA automation acts on a fault. The plug's power levels differ per boiler, so the module learns them in the first week: controls only, pump, and pump plus fan and burner.
 
 **Heating or hot water.** The boiler is a combi, so the burner also fires for every hot-water draw, with no call from the thermostat, and like most combis it pauses heating while it makes hot water. Each burner run is classed as:
@@ -161,7 +171,7 @@ Everything follows the existing module pattern: settings in `state/modules/<id>.
 | Zigbee2MQTT | Compose profile `zigbee` | Talks to the network Zigbee coordinator; the plugs and any Zigbee devices added later appear in Home Assistant through MQTT discovery |
 | `notifications` module | Module (v0.2.36) | Channels, priorities, quiet hours, sent log; routes `script.solar_notify` |
 | `propane` module | Module + container (v0.2.37) | Level, use, days to empty, fill log; HA sensors; card and page |
-| `boiler` module | Module + collector job | Device choice (a picker per role from Home Assistant's temperature sensors: floor supply, floor return and boiler supply required, the rest optional, each showing what it adds), probe offsets, learned power levels, boiler state, heat delivered, reset log; card and page with the loop drawing |
+| `boiler` module | Module + collector job (v0.2.40, monitoring only) | Device choice (a picker per role from Home Assistant's temperature sensors: floor supply, floor return and boiler supply required, the rest optional, each showing what it adds), probe offsets, learned power levels, boiler state, heat delivered, reset log; card and page with the loop drawing |
 | Boiler reset automation | HA package | The only part that switches anything; reads the module's state and limits, calls `script.solar_notify` |
 
 The radio containers are switched on by the modules that need them, the way the cameras module turns on go2rtc.
@@ -172,8 +182,8 @@ Each step is its own PR and release; the boiler resets come last, after a week o
 
 1. ~~**Notifications module.**~~ Done: v0.2.36 (PR #65). HA app and ntfy channels, the wall display for critical alerts; the existing solar alerts go through it. Self-hosted ntfy on the box comes later.
 2. ~~**Propane module.**~~ Done: v0.2.37 (PR #66). Mopeka Pro Check through pro-check-server.
-3. **Probe board and radios.** Built (PR #68): the ESPHome configuration for the Waveshare ESP32-P4-ETH board (probes, optional heat-call sense and pump clamps) kept in the repository; Z-Wave JS for the thermostat and Zigbee2MQTT for the network coordinator (built, v0.2.38); next, Home Assistant states for the modules (statestream). Tested with simulated devices in the test HA first.
-4. **Boiler module, monitoring only.** One week of learning power levels, probe offsets, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
+3. ~~**Probe board and radios.**~~ Done: the ESPHome configuration for the Waveshare ESP32-P4-ETH board (PR #68), Z-Wave JS and Zigbee2MQTT (v0.2.38), and Home Assistant states for the modules through statestream, kept in VictoriaMetrics (v0.2.39, PR #69).
+4. **Boiler module, monitoring only.** Built: v0.2.40 (PR #70); the week starts once the probe board, the plugs and the thermostat are in Home Assistant and the module is on. One week of learning power levels, probe offsets, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
 5. **Boiler resets on.** With the limits above.
 6. **Efficiency and heat output.** Floor flow, heating fluid and specs in the module settings; heat delivered, the house's heat loss and boiler heating efficiency.
 
