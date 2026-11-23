@@ -1,4 +1,4 @@
-*Design written 2026-11-23 for the first field box, updated the same day. Notifications is built (v0.2.36); the rest is planned; see Rollout and Open questions.*
+*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36) and Propane (v0.2.37) are built; the rest is planned; see Rollout and Open questions.*
 
 ## Summary
 
@@ -8,7 +8,9 @@ The modules only monitor, as all modules do. The one thing that switches anythin
 
 ## The heating system
 
-The boiler is a **Ruud RUCBH199DVLP**, a propane condensing *combi* boiler (the same unit as the Rheem Prestige RCBH199DVLP): it heats its own loop, which mixes into the floor loops at the manifold, and it also makes the house's hot water. Heating input modulates from 18,000 to 120,000 BTU/h (about 1.3 gal of propane an hour at full fire), hot water up to 199,000 BTU/h, up to 95% AFUE, with an outdoor reset sensor. It has **no data connection**, so everything the box knows about it comes from its plug, the probes, the thermostat and the water pump. Only the boiler is on the wall plug; the thermostat and the loop controls run from a separate 24 V supply, so a reset never takes them offline.
+The boiler is a **Ruud RUCBH199DVLP**, a propane condensing *combi* boiler (the same unit as the Rheem Prestige RCBH199DVLP): it heats its own loop, which feeds the floor loops through a pump panel, and it also makes the house's hot water. Heating input modulates from 18,000 to 120,000 BTU/h (about 1.3 gal of propane an hour at full fire), hot water up to 199,000 BTU/h, up to 95% AFUE, with an outdoor reset sensor. It has **no data connection**, so everything the box knows about it comes from its plug, the probes, the thermostat and the water pump. Only the boiler is on the wall plug; the thermostat and the loop controls run from a separate 24 V supply, so a reset never takes them offline.
+
+Between the boiler and the floors is a **Hydro-Smart HSPS120LT pump panel**: a boiler (primary) pump and a floor (secondary) pump joined by closely spaced tees, an air separator, expansion tank, strainer and fill valve, rated for 150 °F at most. There is **no mixing valve**: the floors get the boiler's own water temperature, so the boiler's outdoor reset is the only thing setting the floor temperature. The panel's **Taco SR501** relay, on its own plug, starts both pumps when the thermostat calls and passes the call to the boiler. The thermostat is a **Honeywell T6 Z-Wave**.
 
 ![heating system · what is powered from where, and where the probes go](images/boiler-heating-system.png)
 
@@ -99,7 +101,7 @@ A modulating boiler stops when its water is hot, so a stop only counts when the 
 
 **Alerts that never reset anything:**
 
-- Floor supply (probe 1) above 50 °C: the mixing valve may be sending boiler water into the floors.
+- Floor supply (probe 1) above 50 °C: with no mixing valve, the boiler's outdoor reset is set too hot or isn't working (the pump panel is rated for 150 °F).
 - Boiler supply rising past its learned maximum for the outdoor temperature: overheat.
 - Burner running for over 30 minutes with no call for heat and no water draw: neither heating nor hot water explains it.
 - Hot water: the water pump ran for 5 minutes with no burner power, while the boiler should be firing (a hot-water failure the reset does not cover).
@@ -110,12 +112,12 @@ A modulating boiler stops when its water is hot, so a stop only counts when the 
 
 Heat delivered to the floors is measured from the manifold's own flow meters and the two manifold probes, so no extra meter is needed. A few boiler and building specs are entered once; the rest is measured.
 
-| Entered once (setup page) | Used for |
+| Entered once (boiler module settings) | Used for |
 | --- | --- |
 | Floor flow: the total of the manifold's loop flow meters while the floors heat (GPM) | Heat delivered (below); flow is constant whenever the floors heat |
-| Heating fluid: water, or the glycol mix | The factor in the heat formula (500 for water, lower for glycol) |
-| Boiler: model, heating input range (18,000 to 120,000 BTU/h) | Short-cycling check, and propane burned at minimum and full fire |
-| Building: heated floor area, indoor temperature aimed for | Comparing the measured heat loss with what a house that size should need |
+| Heating fluid: water, propylene glycol or ethylene glycol, and the glycol percent | The factor in the heat formula, from the fluid's density and heat capacity: water 500; propylene glycol about 477 at 30%, 466 at 40%, 452 at 50%; ethylene glycol about 428 at 50% (approximate); or the factor entered directly |
+| Boiler: model, heating input range (18,000 to 120,000 BTU/h) | Short-cycling check, propane burned at minimum and full fire, and the sizing check |
+| Building: heated floor area, indoor temperature aimed for | Comparing the measured heat loss with what a building that size should need |
 | Propane price per gallon (Prices) | Cost per day, month and degree day |
 
 **Heat delivered.** While the floors heat (the thermostat calls and the loop pumps run), every minute:
@@ -132,6 +134,8 @@ For example, 4 GPM with probe 1 at 110 °F and probe 2 at 95 °F is 30,000 BTU/h
 | Heat loss of the house (BTU/h per °F of indoor minus outdoor) | Heat delivered against the thermostat's room temperature and the outdoor temperature, per week; a drop after insulation or window work shows it helped |
 | Boiler heating efficiency | Heat delivered against propane burned for heating (the heating share of the tank's drop), per week or longer; this includes the pipe losses between boiler and manifold, so it reads a little under the boiler's own rating |
 | Propane per heating degree day | Tank level and the heating share of burner time |
+
+**Sizing check.** The measured heat loss (BTU/h per °F) times the difference between indoor and the local design temperature gives the heat needed on the coldest days; the module compares it with the boiler's heating output and with what the slab can deliver (about 25 to 35 BTU/h per square foot of floor at comfortable floor temperatures), and says which one runs out first.
 
 **Accuracy.** The manifold's sight-glass flow meters and the clamped probes are not calibrated: expect about ±10 to 15% on heat delivered. Good enough to follow trends week to week and season to season; a calibrated heat meter in the boiler loop stays possible later, and would also count heat lost before the manifold.
 

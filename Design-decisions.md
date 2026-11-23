@@ -18,6 +18,7 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-23 | Floor water temperature is set only by the boiler's outdoor reset (Hydro-Smart HSPS120LT pump panel, primary/secondary tees, no mixing valve); the box's floor-supply alert at 122 °F guards it | The panel is rated for 150 °F and nothing else limits the slab's water |
 | 2026-11-23 | Propane level from pro-check-server (the owner's own Mopeka reader) as an optional container, not Home Assistant's Mopeka integration | It already converts to percent and gallons for a 500 gal horizontal tank, scans without BlueZ, and publishes Home Assistant entities itself |
 | 2026-11-23 | Alerts raised by the box's own modules go through a webhook into `script.solar_notify` | They show in Home Assistant and follow the Notifications settings like every other alert |
 | 2026-11-23 | The propane module unblocks Bluetooth when it starts | Raspberry Pi OS keeps the radio soft-blocked and restores that at boot (found on the test box) |
