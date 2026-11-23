@@ -18,6 +18,9 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-23 | The boiler module tells heating from hot water by the thermostat's call, the water pump's power and the boiler-loop probe; fault rules only judge heating runs | The boiler is a combi (Ruud RUCBH199DVLP) with no data connection: it fires for hot water with no heat call |
+| 2026-11-23 | Boiler limits are learned against outdoor temperature | The boiler's outdoor reset lowers its supply temperature in mild weather |
+| 2026-11-23 | Boiler efficiency only with a heat meter; without one, heat loss and propane per degree day are estimates | Burner time alone can't give heat output for a modulating boiler |
 | 2026-11-23 | Alerts are routed by the box, not by Home Assistant: `script.solar_notify` hands each alert to the box, which falls back to every phone if it doesn't answer | Routing, quiet hours, repeats and the sent log are plain Python with tests; a broken or switched-off module never silences alerts |
 | 2026-11-23 | Boxes already set up start with no quiet hours; new boxes start with 22:00 to 07:00 | An update must not start holding alerts the owner gets at night today |
 | 2026-11-23 | Alerts go only to phones in Home Assistant's registry, and the HA delivery filters to the app's current phones | A notify action that no longer exists stops HA's loop even with `continue_on_error` (found on the test box) |

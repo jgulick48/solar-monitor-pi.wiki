@@ -1,4 +1,4 @@
-*Design written 2026-11-23 for the first field box. Nothing here is built yet; see Rollout and Open questions.*
+*Design written 2026-11-23 for the first field box, updated the same day. Notifications is built (v0.2.36); the rest is planned; see Rollout and Open questions.*
 
 ## Summary
 
@@ -8,11 +8,11 @@ The modules only monitor, as all modules do. The one thing that switches anythin
 
 ## The heating system
 
-The propane boiler heats its own loop, which mixes into the floor loops at the manifold. Only the boiler is on the wall plug; the thermostat and the loop controls run from a separate 24 V supply, so a reset never takes them offline.
+The boiler is a **Ruud RUCBH199DVLP**, a propane condensing *combi* boiler (the same unit as the Rheem Prestige RCBH199DVLP): it heats its own loop, which mixes into the floor loops at the manifold, and it also makes the house's hot water. Heating input modulates from 18,000 to 120,000 BTU/h (about 1.3 gal of propane an hour at full fire), hot water up to 199,000 BTU/h, up to 95% AFUE, with an outdoor reset sensor. It has **no data connection**, so everything the box knows about it comes from its plug, the probes, the thermostat and the water pump. Only the boiler is on the wall plug; the thermostat and the loop controls run from a separate 24 V supply, so a reset never takes them offline.
 
 ![heating system · what is powered from where, and where the probes go](images/boiler-heating-system.png)
 
-The thermostat's call for heat is the demand signal, the plug's power draw shows what the boiler is doing, and the three probes show whether heat is made and delivered.
+The thermostat's call for heat is the heating demand, the water pump's power shows a hot-water draw, the boiler plug's power draw shows what the boiler is doing, and the three probes show whether heat is made and delivered.
 
 ## Hardware
 
@@ -20,21 +20,20 @@ The box needs two radios and five devices; the thermostat is the only one alread
 
 | Part | Radio | What it does | Must have |
 | --- | --- | --- | --- |
-| Zigbee coordinator (USB) | Zigbee | Talks to the plug and probes | Short USB extension, away from the SSD's USB 3 port |
+| Zigbee coordinator (USB) | Zigbee | Talks to the plugs and probes | Short USB extension, away from the SSD's USB 3 port |
 | Z-Wave controller (USB) | Z-Wave | Talks to the thermostat | 800-series, US frequency |
-| Metering plug | Zigbee | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
-| Probe sensors 1 and 2 | Zigbee | Floor supply and return, in the manifold wells | Probe rated past 100 °C that fits the wells; thermal paste in the well |
-| Probe sensor 3 | Zigbee | Boiler loop supply, on the 1-inch PEX | Clamped and insulated (below) |
-| Tank level sensor | Bluetooth or Zigbee | Propane level | Depends on the tank (open question) |
-| Thermostat | Z-Wave | Call for heat | Already chosen: 24 V with batteries, on the loop controls' supply |
+| Metering plug, boiler | Zigbee | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
+| Power monitor, water pump | Zigbee | Shows when water is drawn (a hot-water draw runs the boiler without a heat call) | Rated for the pump's motor; monitoring only, never switched by the box |
+| Probe sensors 1 and 2 | Zigbee | Floor supply and return, in the manifold wells | Probe rated past 100 °C; the wells fit them; thermal paste in the well |
+| Probe sensor 3 | Zigbee | Boiler loop supply, on the metal fitting at the boiler outlet | Clamped with paste and insulated over |
+| Tank level sensor | Bluetooth (Mopeka Pro Check) or a remote sender on the tank's gauge | Propane level of the 500 gal horizontal tank, above ground | Either works; the Mopeka needs no wiring and the box already reads it over Bluetooth |
+| Thermostat | Z-Wave | Call for heat, room temperature | Already chosen: 24 V with batteries, on the loop controls' supply |
 
-**Probe 3 on PEX.** PEX conducts heat about a thousand times worse than copper, so a probe on 1-inch PEX reads several degrees low and lags by minutes. That is fine for its job: it only has to show the supply *rising* after the burner lights, not the true temperature.
-
-- Best: clamp it to metal near the boiler outlet (the boiler's outlet pipe or a brass PEX fitting), if there is one.
-- Otherwise: on the PEX within 30 cm of the boiler, with paste, a strap and pipe insulation over it.
-- The plug's power draw is the first sign the burner is running; probe 3 confirms heat. The fault rules use a rise, not a set temperature, so the offset does not matter.
+**Probe 3** goes on the metal fittings that come straight out of the boiler, not on the 1-inch PEX: metal passes the heat through, so the probe sees the supply within a minute of the burner lighting.
 
 ## Notifications module
+
+**Built and released in v0.2.36** (PR #65), as below. Recipients are chosen on the box's setup page: every phone with the Home Assistant app, or only the ticked ones; ntfy on ntfy.sh or the owner's own server, recommended when remote access is set up.
 
 Every alert on the box goes through one place, `script.solar_notify` in the box's HA package, and the Notifications module decides what that script does. Modules call it through the existing HA webhook; HA automations (the boiler reset, the existing solar alerts) call it directly.
 
@@ -58,7 +57,7 @@ The Propane module treats the tank like the battery bank: a level, a rate of use
 
 **Level.** The sensor's reading becomes percent and gallons from the tank size entered on the setup page (a tank is filled to 80% at most). Ultrasonic readings move with temperature and sloshing, so the level is a 1-hour median and usage is computed from that.
 
-**Usage.** Daily use is the drop in level, ignoring rises. It is shown per day and per month, with cost from a price per gallon under Prices. When the boiler module is on, burner hours from the plug split use into *boiler* and *everything else*; when the generator module is on with a propane generator, its run hours are split out too.
+**Usage.** Daily use is the drop in level, ignoring rises. It is shown per day and per month, with cost from a price per gallon under Prices. When the boiler module is on, its burner time splits use into *heating*, *hot water* and *everything else* (the boiler's firing rate is unknown, so the split is by burner time, scaled to the gallons the tank actually lost); when the generator module is on with a propane generator, its run hours are split out too.
 
 **Days to empty.** Gallons above a 10% reserve divided by the expected daily use. Heating use follows the weather, so expected use is the last 14 days' gallons per heating degree day times the coming week's degree days from the Open-Meteo forecast the box already fetches. Before 14 days of data it uses the plain 7-day average.
 
@@ -70,13 +69,25 @@ The module adds a propane card to the wall display, a page with level and use ov
 
 ## Boiler module
 
-The module combines three signals into one boiler state (idle, heating, fault) and the HA automation acts on a fault. The plug's power levels differ per boiler, so the module learns them in the first week: controls only, pump, and pump plus fan and burner.
+The module combines the signals into one boiler state (idle, heating, hot water, fault) and the HA automation acts on a fault. The plug's power levels differ per boiler, so the module learns them in the first week: controls only, pump, and pump plus fan and burner.
+
+**Heating or hot water.** The boiler is a combi, so the burner also fires for every hot-water draw, with no call from the thermostat, and like most combis it pauses heating while it makes hot water. Each burner run is classed as:
+
+| Run | Signals |
+| --- | --- |
+| Hot water | Burner power while the water pump is running (or within 2 minutes of it), and probe 3 not rising |
+| Heating | Burner power while the thermostat calls and the water pump is idle, and probe 3 rising |
+| Unclear | Anything else: logged, never acted on |
+
+The water pump runs for any draw, hot or cold, and a pressure tank lets small draws pass without it, so the pump is a hint, not proof; the module learns how often a burner run with the pump on turns out to be hot water. Fault rules only look at heating, and pause during a hot-water draw and for 10 minutes after it.
+
+**Outdoor reset.** The boiler aims for a cooler supply in mild weather, so "cold" and "too hot" are learned against outdoor temperature (from the box's weather data) rather than fixed numbers.
 
 | Fault | Condition | Held for |
 | --- | --- | --- |
-| Not running on demand | Thermostat calling, plug power at controls-only level | 15 min |
-| Running but no heat | Fan and burner power drawn, probe 3 has not risen 5 °C | 10 min |
-| Stopped during a call | Power dropped to idle while the thermostat still calls, and probe 3 is below its learned low point | 10 min |
+| Not running on demand | Thermostat calling, no hot-water draw, plug power at controls-only level | 15 min |
+| Running but no heat | Fan and burner power drawn with no hot-water draw, probe 3 has not risen 5 °C | 10 min |
+| Stopped during a call | Power dropped to idle while the thermostat still calls, and probe 3 is below its learned low point for the outdoor temperature | 10 min |
 
 A modulating boiler stops when its water is hot, so a stop only counts when the supply is also cold.
 
@@ -89,10 +100,35 @@ A modulating boiler stops when its water is hot, so a stop only counts when the 
 **Alerts that never reset anything:**
 
 - Floor supply (probe 1) above 50 °C: the mixing valve may be sending boiler water into the floors.
-- Boiler supply rising past its learned maximum: overheat.
-- Burner running with no call for heat.
+- Boiler supply rising past its learned maximum for the outdoor temperature: overheat.
+- Burner running for over 30 minutes with no call for heat and no water draw: neither heating nor hot water explains it.
+- Hot water: the water pump ran for 5 minutes with no burner power, while the boiler should be firing (a hot-water failure the reset does not cover).
 - Floor return (probe 2) below 10 °C: freeze risk, critical.
 - A device offline for 30 minutes, or a low sensor battery.
+
+## Efficiency and heat output
+
+A few boiler and building specs are worth entering; most performance numbers are better measured than entered. Without a flow meter, efficiency is a weekly estimate; with a heat meter it is a measurement.
+
+| Entered once (setup page) | Used for |
+| --- | --- |
+| Boiler: model, heating input range (18,000 to 120,000 BTU/h) | Short-cycling check: many starts an hour when the house needs less than the minimum firing rate |
+| Building: heated floor area, indoor temperature aimed for | Comparing the measured heat loss with what a house that size should need |
+| Propane price per gallon (Prices) | Cost per day, month and degree day |
+
+| Measured | How |
+| --- | --- |
+| Heat loss of the house (BTU/h per °F of indoor minus outdoor) | Heat delivered (or propane burned for heating) against the thermostat's room temperature and the outdoor temperature, per week; a drop after insulation or window work shows it helped |
+| Propane per heating degree day | Tank level and the heating share of burner time |
+| Boiler efficiency (heat out / propane in) | Only with a heat meter: its heat total against the gallons burned for heating, per week or longer |
+
+**Flow meter.** Heat output needs the loop's flow. Options, cheapest first (approximate prices, not checked):
+
+1. Inline turbine sensor with pulse output, 1-inch brass (about $20 to $40), read with the probes already planned: cut into the pipe, roughly ±10%, check its temperature rating.
+2. Clamp-on ultrasonic (about $100 to $200): nothing cut in, but it reads poorly through PEX and needs a long straight metal run, so it likely does not suit this boiler.
+3. **Recommended:** a residential ultrasonic heat meter, 1-inch (about $150 to $400, plus a $30 to $50 USB M-Bus reader), fitted by a plumber in the boiler loop with its own matched probes. It reports flow, supply, return and heat delivered, calibrated.
+
+The boiler has no data connection, so the heat meter is the only way to measure its output directly.
 
 ## Software on the box
 
@@ -113,16 +149,33 @@ The two radio containers are switched on by the modules that need them, the way 
 
 Each step is its own PR and release; the boiler resets come last, after a week of watching.
 
-1. **Notifications module.** HA app and ntfy channels; the existing solar alerts move onto it. Tested on the test Pi, then on the neighbor's box.
+1. ~~**Notifications module.**~~ Done: v0.2.36 (PR #65). HA app and ntfy channels, the wall display for critical alerts; the existing solar alerts go through it. Self-hosted ntfy on the box comes later.
 2. **Radios.** Zigbee2MQTT and Z-Wave JS containers with pairing from the setup page. Tested with simulated devices in the test HA first.
 3. **Propane module.** Can ship before the boiler hardware arrives.
-4. **Boiler module, monitoring only.** One week of learning power levels, warm-up times and floor response, with faults logged but no resets. I review that week for false faults before step 5.
+4. **Boiler module, monitoring only.** One week of learning power levels, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
 5. **Boiler resets on.** With the limits above.
+6. **Efficiency and heat output.** Specs on the setup page and the measured heat loss; boiler efficiency once a heat meter is fitted.
 
 ## Open questions
 
-- [ ] Inside diameter and depth of the manifold wells, so the probes fit.
-- [ ] Is there metal near the boiler outlet for probe 3, or only PEX?
-- [ ] The propane tank: size, above or below ground, and does its gauge take a remote sender? This picks the level sensor.
-- [ ] ntfy on ntfy.sh, or self-hosted behind the tunnel?
-- [ ] Who gets notified, and which phones have the HA app?
+- [x] Inside diameter and depth of the manifold wells, so the probes fit.
+
+  Answer: probes will fit without issues.
+- [x] Is there metal near the boiler outlet for probe 3, or only PEX?
+
+  Answer: there are metal fittings that come right out of the boiler that can be used.
+- [x] The propane tank: size, above or below ground, and does its gauge take a remote sender?
+
+  Answer: 500 gallon horizontal, above ground; it supports a remote sender but could also use the Mopeka Pro Check sensor.
+- [x] ntfy on ntfy.sh, or self-hosted behind the tunnel?
+
+  Answer: let the user choose; if a Cloudflare site is already set up, recommend self-hosted.
+- [x] Who gets notified, and which phones have the HA app?
+
+  Answer: configurable in the setup (built: tick phones on the setup page).
+- [x] Boiler model and data connections?
+
+  Answer: Ruud RUCBH199DVLP propane combi boiler; no data connections. A power monitor goes on the water pump.
+- [ ] Mopeka Pro Check or the remote sender for the tank?
+- [ ] Fit a heat meter in the boiler loop (recommended for efficiency), or estimate from burner time only?
+- [ ] Which power monitor for the water pump (its voltage and current: 120 V or 240 V)?
