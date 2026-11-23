@@ -18,17 +18,18 @@ The thermostat's call for heat is the heating demand, probe 5 on the hot-water o
 
 ## Hardware
 
-The temperatures come from DS18B20 probes on a wired, PoE-powered ESP32 board running ESPHome; the rest is two metering plugs, the Mopeka tank sensor and the thermostat.
+The temperatures come from DS18B20 probes on a wired, PoE-powered Waveshare ESP32-P4-ETH board running ESPHome (three probes required, up to seven); the rest is two metering plugs, the Mopeka tank sensor and the thermostat.
 
 | Part | Connection | What it does | Must have |
 | --- | --- | --- | --- |
-| ESP32 PoE board (for example Olimex ESP32-POE-ISO) | Ethernet (PoE) | Reads the probes; ESPHome, connected to Home Assistant | Isolated PoE near the plumbing and the boiler's ground; a PoE switch port or injector; one board near the boiler and manifold, or one at each if they are far apart |
-| Probe 1: floor supply | DS18B20 on the board's 1-Wire bus | In the manifold's supply well | Stainless waterproof probe with silicone cable; thermal paste in the well |
-| Probe 2: floor return | DS18B20 | In the manifold's return well | As probe 1 |
-| Probe 3: boiler supply | DS18B20 | On the metal fitting at the boiler outlet | Clamped with paste, insulated over |
-| Probe 4: boiler return | DS18B20 | On the boiler's return fitting | As probe 3 |
-| Probe 5: hot-water outlet | DS18B20 | On the combi's domestic hot-water outlet pipe: jumps within seconds of any hot-water draw | As probe 3 |
-| Probe 6: slab | DS18B20 | In a sensor conduit in the slab if one was poured (mid-floor, between two tubes), else on the floor surface in an inside spot out of the sun | Monitoring only: the thermostat's air temperature stays in control |
+| Probe board: Waveshare ESP32-P4-ETH with its PoE module | Ethernet (PoE) | Reads the probes; ESPHome, connected to Home Assistant | A PoE switch port or injector; near the boiler and manifold, with the slab on its own 1-Wire bus; not isolated, so it is flashed over USB with the Ethernet cable unplugged |
+| Probe 1: floor supply | DS18B20 on the boiler bus | In the manifold's supply well | Required. Stainless waterproof probe with silicone cable; thermal paste in the well |
+| Probe 2: floor return | DS18B20 | In the manifold's return well | Required. As probe 1 |
+| Probe 3: boiler supply | DS18B20 | On the metal fitting at the boiler outlet | Required. Clamped with paste, insulated over |
+| Probe 4: boiler return | DS18B20 | On the boiler's return fitting | Optional: shows whether the boiler condenses (return under about 130 °F). As probe 3 |
+| Probe 5: hot-water outlet | DS18B20 | On the combi's domestic hot-water outlet pipe: jumps within seconds of any hot-water draw | Optional: without it the water pump's plug signals a draw. As probe 3 |
+| Probe 6: slab near the boiler | DS18B20 on the slab bus | In a sensor conduit in the slab if one was poured (mid-floor, between two tubes), else on the floor surface in an inside spot out of the sun | Optional, monitoring only: the thermostat's air temperature stays in control |
+| Probe 7: slab far | DS18B20 on the slab bus | As probe 6, at the far end of the floor's loops (the coolest part of the slab) | Optional: with probe 6, how evenly the slab heats |
 | Optional: heat-call sense | 24 VAC input on the board | The Taco SR501's call to the boiler, wired, independent of the Z-Wave thermostat | An isolated 24 VAC sensing input (optocoupler) |
 | Optional: pump current | Current clamps on the board | The panel's boiler and floor pumps actually running | Split-core clamps, one per pump |
 | Metering plug, boiler | Zigbee | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
@@ -38,7 +39,7 @@ The temperatures come from DS18B20 probes on a wired, PoE-powered ESP32 board ru
 | Tank level sensor | Bluetooth | Mopeka Pro Check on the 500 gal horizontal tank, above ground | Built: the propane module (v0.2.37) |
 | Thermostat | Z-Wave | Honeywell T6 Z-Wave: call for heat, room temperature | 24 V with batteries, on the loop controls' supply; on an inside ground-floor wall, out of the sun and away from the stairwell |
 
-**Probe wiring.** One 1-Wire bus per board, run from sensor to sensor in a line (not a star), three wires (not parasite power), with a 4.7 kΩ pull-up, or about 2.2 kΩ on long runs; twisted pair such as Cat5 works for tens of feet. Every DS18B20 has its own address: when setting up, warm each probe in a hand and note which address moves.
+**Probe wiring.** Two 1-Wire buses, the boiler room's (probes 1 to 5) and the slab's (6 and 7), each run from sensor to sensor in a line (not a star), three wires (not parasite power), with a 4.7 kΩ pull-up, or about 2.2 kΩ on long runs; twisted pair such as Cat5 works for tens of feet. 1-Wire has no five-probe limit; total cable length is what limits a bus, so the long slab run gets its own. Every DS18B20 has its own address: when setting up, warm each probe in a hand and note which address moves.
 
 **Probe accuracy.** Each DS18B20 is ±0.5 °C, so a difference between two probes can be off by up to about 2 °F, around 12% of a 15 °F floor difference. The boiler module zeroes each pair against each other (1 and 2, 3 and 4) whenever the pumps have been off long enough for both to read the same, and keeps the learned offsets. Putting the probes in one cup of water before installing gives a first offset.
 
@@ -146,7 +147,7 @@ For example, 4 GPM with probe 1 at 110 °F and probe 2 at 95 °F is 30,000 BTU/h
 
 **Sizing check.** The measured heat loss (BTU/h per °F) times the difference between indoor and the local design temperature gives the heat needed on the coldest days; the module compares it with the boiler's heating output and with what the slab can deliver (about 25 to 35 BTU/h per square foot of floor at comfortable floor temperatures), and says which one runs out first.
 
-**Accuracy.** The manifold's sight-glass flow meters are not calibrated, and the DS18B20 pair is good to about ±1 °C on the difference before the box zeroes it: expect about ±10 to 15% on heat delivered at first, better once the offsets are learned. Good enough to follow trends week to week and season to season; a calibrated heat meter stays possible later, and would also count heat lost before the manifold. Probe 6 (slab) lets the heat-loss and efficiency estimates count the heat the slab stores, so they settle faster.
+**Accuracy.** The manifold's sight-glass flow meters are not calibrated, and the DS18B20 pair is good to about ±1 °C on the difference before the box zeroes it: expect about ±10 to 15% on heat delivered at first, better once the offsets are learned. Good enough to follow trends week to week and season to season; a calibrated heat meter stays possible later, and would also count heat lost before the manifold. Probes 6 and 7 (slab) let the heat-loss and efficiency estimates count the heat the slab stores, so they settle faster.
 
 ## Software on the box
 
@@ -160,7 +161,7 @@ Everything follows the existing module pattern: settings in `state/modules/<id>.
 | Zigbee2MQTT | Compose profile `zigbee` | Talks to the network Zigbee coordinator; the plugs and any Zigbee devices added later appear in Home Assistant through MQTT discovery |
 | `notifications` module | Module (v0.2.36) | Channels, priorities, quiet hours, sent log; routes `script.solar_notify` |
 | `propane` module | Module + container (v0.2.37) | Level, use, days to empty, fill log; HA sensors; card and page |
-| `boiler` module | Module + collector job | Device choice, probe offsets, learned power levels, boiler state, heat delivered, reset log; card and page with the loop drawing |
+| `boiler` module | Module + collector job | Device choice (a picker per role from Home Assistant's temperature sensors: floor supply, floor return and boiler supply required, the rest optional, each showing what it adds), probe offsets, learned power levels, boiler state, heat delivered, reset log; card and page with the loop drawing |
 | Boiler reset automation | HA package | The only part that switches anything; reads the module's state and limits, calls `script.solar_notify` |
 
 The radio containers are switched on by the modules that need them, the way the cameras module turns on go2rtc.
@@ -171,7 +172,7 @@ Each step is its own PR and release; the boiler resets come last, after a week o
 
 1. ~~**Notifications module.**~~ Done: v0.2.36 (PR #65). HA app and ntfy channels, the wall display for critical alerts; the existing solar alerts go through it. Self-hosted ntfy on the box comes later.
 2. ~~**Propane module.**~~ Done: v0.2.37 (PR #66). Mopeka Pro Check through pro-check-server.
-3. **Probe board and radios.** The ESPHome configuration for the ESP32 PoE board (probes, optional heat-call sense and pump clamps) kept in the repository; Home Assistant states for the modules (statestream); Z-Wave JS for the thermostat; Zigbee2MQTT for the network coordinator. Tested with simulated devices in the test HA first.
+3. **Probe board and radios.** Built (PR #68): the ESPHome configuration for the Waveshare ESP32-P4-ETH board (probes, optional heat-call sense and pump clamps) kept in the repository; Z-Wave JS for the thermostat and Zigbee2MQTT for the network coordinator (built, v0.2.38); next, Home Assistant states for the modules (statestream). Tested with simulated devices in the test HA first.
 4. **Boiler module, monitoring only.** One week of learning power levels, probe offsets, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
 5. **Boiler resets on.** With the limits above.
 6. **Efficiency and heat output.** Floor flow, heating fluid and specs in the module settings; heat delivered, the house's heat loss and boiler heating efficiency.

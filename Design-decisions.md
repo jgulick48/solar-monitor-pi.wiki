@@ -18,6 +18,9 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-23 | Probe board: Waveshare ESP32-P4-ETH with its PoE module, two 1-Wire buses (boiler room, and the slab with a near and a far probe) | The board the owner bought; 1-Wire has no five-probe limit, but the long slab run on its own bus keeps the boiler bus clean |
+| 2026-11-23 | Three probes required (floor supply, floor return, boiler supply); boiler return, hot-water outlet and the two slab probes optional | Heat delivered and boiler firing need only those three; each optional probe adds accuracy, with a fallback where one exists (the water pump's plug for hot water) |
+| 2026-11-23 | The boiler module picks each probe role from Home Assistant's temperature sensors (required roles marked) instead of fixed entity names | Probes can be renamed, and a sensor from another device can fill a role |
 | 2026-11-23 | Z-Wave through a PoE network controller (SONOFF Z-Wave 800 Dongle Max, Dongle-MZG23) with Z-Wave JS UI on the box over TCP; its data (security keys) in the USB backup | Both radios on the network: nothing plugged into the box; losing the keys would mean pairing every device again |
 | 2026-11-23 | Zigbee for the metering plugs, through a PoE network coordinator (SONOFF Dongle Max, EFR32MG24: Zigbee2MQTT's ember adapter over TCP) and Zigbee2MQTT on the box | More Zigbee devices are planned; a network coordinator needs no USB stick on the box and can sit in a central spot |
 | 2026-11-23 | Temperatures from DS18B20 probes on a wired PoE ESP32 board running ESPHome (connected to Home Assistant), not Zigbee probes | Wired and powered over Ethernet in the mechanical room; probes cost a few dollars, so more of them |
