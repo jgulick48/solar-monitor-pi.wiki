@@ -18,6 +18,7 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-23 | Z-Wave through a PoE network controller (SONOFF Z-Wave 800 Dongle Max, Dongle-MZG23) with Z-Wave JS UI on the box over TCP; its data (security keys) in the USB backup | Both radios on the network: nothing plugged into the box; losing the keys would mean pairing every device again |
 | 2026-11-23 | Zigbee for the metering plugs, through a PoE network coordinator (SONOFF Dongle Max, EFR32MG24: Zigbee2MQTT's ember adapter over TCP) and Zigbee2MQTT on the box | More Zigbee devices are planned; a network coordinator needs no USB stick on the box and can sit in a central spot |
 | 2026-11-23 | Temperatures from DS18B20 probes on a wired PoE ESP32 board running ESPHome (connected to Home Assistant), not Zigbee probes | Wired and powered over Ethernet in the mechanical room; probes cost a few dollars, so more of them |
 | 2026-11-23 | Six probes: floor supply and return, boiler supply and return, the combi's hot-water outlet, and the slab (monitoring only) | The hot-water outlet tells hot-water runs from heating within seconds; the slab probe lets heat-loss and efficiency estimates count stored heat |

@@ -34,7 +34,7 @@ The temperatures come from DS18B20 probes on a wired, PoE-powered ESP32 board ru
 | Metering plug, boiler | Zigbee | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
 | Metering plug, water pump (120 V) | As the boiler's | Backup hot-water signal (the pump also runs for cold water) | The same model as the boiler's; power-on state **on**; the pump's nameplate running amps well under the plug's 15 A; monitoring only: no automation switches it |
 | Zigbee coordinator: SONOFF Dongle Max (Dongle-M), PoE | Zigbee | The metering plugs now, and Zigbee devices added later | On Ethernet in a central spot, no USB on the box; EFR32MG24 chip, so Zigbee2MQTT uses its ember adapter over TCP (the address and port its web page shows); kept in Zigbee coordinator mode (it can be switched to a Thread radio, but only one at a time); a Zigbee channel clear of the Wi-Fi (15, 20 or 25) |
-| Z-Wave controller (USB) | Z-Wave | Talks to the thermostat | 800-series, US frequency |
+| Z-Wave controller: SONOFF Z-Wave 800 PoE Dongle Max (Dongle-MZG23) | Z-Wave | Talks to the thermostat | On Ethernet, no USB on the box; Z-Wave JS UI connects to it over TCP (the address and port its web page shows); US region; the network's security keys live in Z-Wave JS UI's data, which the box's USB backup must include (lose them and every device has to be paired again) |
 | Tank level sensor | Bluetooth | Mopeka Pro Check on the 500 gal horizontal tank, above ground | Built: the propane module (v0.2.37) |
 | Thermostat | Z-Wave | Honeywell T6 Z-Wave: call for heat, room temperature | 24 V with batteries, on the loop controls' supply; on an inside ground-floor wall, out of the sun and away from the stairwell |
 
