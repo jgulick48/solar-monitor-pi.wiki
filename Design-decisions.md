@@ -18,6 +18,10 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-23 | Propane level from pro-check-server (the owner's own Mopeka reader) as an optional container, not Home Assistant's Mopeka integration | It already converts to percent and gallons for a 500 gal horizontal tank, scans without BlueZ, and publishes Home Assistant entities itself |
+| 2026-11-23 | Alerts raised by the box's own modules go through a webhook into `script.solar_notify` | They show in Home Assistant and follow the Notifications settings like every other alert |
+| 2026-11-23 | The propane module unblocks Bluetooth when it starts | Raspberry Pi OS keeps the radio soft-blocked and restores that at boot (found on the test box) |
+| 2026-11-23 | MQTT statestream for Home Assistant states is left for the boiler module | Propane doesn't need it; the thermostat will |
 | 2026-11-23 | The boiler module tells heating from hot water by the thermostat's call, the water pump's power and the boiler-loop probe; fault rules only judge heating runs | The boiler is a combi (Ruud RUCBH199DVLP) with no data connection: it fires for hot water with no heat call |
 | 2026-11-23 | Boiler limits are learned against outdoor temperature | The boiler's outdoor reset lowers its supply temperature in mild weather |
 | 2026-11-23 | Heat delivered = 500 × floor flow (GPM, entered once from the manifold's flow meters) × floor supply minus return (°F); no heat meter | Flow is constant while the floors heat; about ±10–15%, enough for trends, heat loss and weekly efficiency |
