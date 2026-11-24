@@ -66,7 +66,7 @@ MODULE = Module(
 | Contribution | What the core does with it |
 | --- | --- |
 | `settings` | Stores them in `state/modules/<id>.json`; renders defaults; validates the form; runs `migrate()` on update |
-| `setup_section` | Adds the module's fieldset to the setup page, with an on/off switch at the top |
+| `setup_section` | Adds the module's fieldset to the setup page, with an on/off switch at the top. As built there are two kinds: `form_section` (fields saved by the main form's *Save site settings*) and `setup_section` (a form with its own button, shown in a box under *Saved separately*, v0.2.48) |
 | `compose_profile` | Adds the profile to the stack when enabled, so its service starts; removes it when disabled |
 | `every` | Runs each hook in the collector on its own schedule; a failing hook is logged and retried, never stops the others |
 | `tiles` | Registers tiles with the wall display (see *Wall display*) |
@@ -156,6 +156,12 @@ Three phases, each a series of normal-sized PRs and releases. Each phase starts 
 Phase 1 is most of the work but carries no feature risk: it is the refactor every later phase depends on.
 
 **Setup page (decided 2026-11-22).** Weather, cameras and voice keep their settings in the setup page's main form, so phase 1 reorganizes that page instead of keeping it identical. An **Optional features** fieldset at the top has one switch per module, and each module's fields get their own fieldset under the same Save. The gate for these steps: the wall display, Home Assistant fields and saved settings stay identical, and the setup page changes only in layout.
+
+**Saving made clear (v0.2.48, PR #78).** The owner found it unclear what saved on its own and which button saved what. Nothing auto-saved, but test buttons inside the main form reloaded the page from the saved settings (losing unsaved edits) and then said "Saved: …". Now:
+- The main form's button is **Save site settings**, in a bar pinned to the bottom of the window that shows **Unsaved changes** once anything is edited; leaving with unsaved edits asks first.
+- Test and restart buttons inside the form run through the page's script (header `X-Solar-Action: 1`, a JSON reply) and show their result beside the button, so edits stay. Without the script they still reload the page, saying "Done:".
+- Sections with their own forms (cameras, SSH access, remote support, remote access) sit under **Saved separately**, each in a box, with buttons that name what they save.
+- A changed feature switch says it takes effect on *Save site settings*.
 
 **Progress:** backups (v0.2.27), remote access and remote support (v0.2.29), feature switches and weather (PR #57). Next: voice, then cameras, then the generator.
 
