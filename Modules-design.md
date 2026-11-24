@@ -98,7 +98,7 @@ A domain module is worth writing only when it adds logic Home Assistant doesn't 
 
 | Module | Inputs (HA entities) | What it adds | Wall-display tile |
 | --- | --- | --- | --- |
-| Water | Tank level, optional flow meter, optional well-pump power | Days of storage left at the usual use (last 7 days); daily use; leak alert when water flows steadily at night; pump run time and starts per hour | Tank level, gallons, *about 6 days left* |
+| Water (**built, v0.2.45**: [Water module](Water-module)) | Pump plug power, tank level, water meter: each optional | Days of storage left at the usual use (last 7 days); daily use; leak alert when water is used in every hour from 1 to 5 am; pump run time and starts; pump alerts (nonstop, low power, over nameplate, rapid cycling) | Pump, pump today, tank, water left, used today |
 | In-floor heating | Boiler supply and return temperature, burner or pump state, optional fuel level | Supply/return difference, run time and cycles per hour (short-cycling alert), heat delivered when there's a flow reading, fuel days left | Supply/return temperatures, *running 38% of the last hour* |
 | Mini splits | Per zone: climate entity, power, room temperature | Energy per zone and per day, which zone is drawing now, electric-heat use, COP estimate once there is enough steady data (the method from an earlier site's fit) | Zone list: mode, setpoint vs room, watts |
 
@@ -163,6 +163,6 @@ Phase 1 is most of the work but carries no feature risk: it is the refactor ever
 
 - [ ] Is MQTT statestream the right way to get Home Assistant states, or should the box create a Home Assistant token and use its API (needed anyway if a module ever controls a device)? Yes
 - [ ] Should modules ever **control** equipment (turn off a mini split's electric heat on low battery, as another site does), or only monitor? Control needs confirmation rules and a much higher bar for testing. Answer: modules should not control equipment, that should be handled by automation within HA and not done external to it.
-- [ ] Which sites can test which modules: who has a water tank sensor, a boiler, multi-zone mini splits?
+- [ ] Which sites can test which modules: who has a water tank sensor, a boiler, multi-zone mini splits? (The first field box has a boiler and a metered water pump; no tank sensor or water meter yet.)
 - [ ] Is the Pi 4 the minimum hardware, or should module-heavy sites be pointed to a Pi 5?
 - [ ] Does Grafana stay per-module dashboards, or one site dashboard that grows a row per enabled module?

@@ -18,6 +18,10 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-24 | Water module: pump plug, tank level and water meter are all optional; use per day comes from the meter, else the tank's drops, else run time × the pump's flow (shown as an estimate) | Sites differ: a well with a pressure tank may have only the pump plug; each extra input makes the numbers measured instead of estimated |
+| 2026-11-24 | Pump runs are found from every plug reading stored in VictoriaMetrics, not from the once-a-minute step | A pressure tank gives runs of 20 s or less; a minute's look would miss most of them and undercount starts |
+| 2026-11-24 | The overnight leak check needs water in every hour from 1 to 5 am (meter flow, or else a pump start in each hour) | One trip to the bathroom shouldn't alert; a running toilet or a leak shows in every hour |
+| 2026-11-24 | Low-power alert against the pump's own learned power (median of 20 runs of a minute or more); over-nameplate alert from its nameplate amps × 120 V | A pump that loses its prime draws less than usual, and the usual figure differs per pump; a failing motor draws more than its rating |
 | 2026-11-23 | Propane for heating = the tank's daily drop split by the boiler's burner time (heating, hot water, other) | The boiler has no fuel meter; burner time is the one share the box measures, and the tank's total keeps the sum right |
 | 2026-11-23 | Heat loss and efficiency are shown over 7 and 28 days, each only after 3 days that give it | Single days swing with sun, wind and stored slab heat; a week follows trends |
 | 2026-11-23 | Boiler resets: the box decides whether a reset may run; a Home Assistant automation in the box's own package does the switching and asks the box first | Modules only monitor; the box records each attempt before the plug moves, so the limits can't be bypassed by a repeat trigger |

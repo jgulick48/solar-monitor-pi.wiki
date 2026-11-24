@@ -33,7 +33,7 @@ The temperatures come from DS18B20 probes on a wired, PoE-powered Waveshare ESP3
 | Optional: heat-call sense | 24 VAC input on the board | The Taco SR501's call to the boiler, wired, independent of the Z-Wave thermostat | An isolated 24 VAC sensing input (optocoupler) |
 | Optional: pump current | Current clamps on the board | The panel's boiler and floor pumps actually running | Split-core clamps, one per pump |
 | Metering plug, boiler | Zigbee | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
-| Metering plug, water pump (120 V) | As the boiler's | Backup hot-water signal (the pump also runs for cold water) | The same model as the boiler's; power-on state **on**; the pump's nameplate running amps well under the plug's 15 A; monitoring only: no automation switches it |
+| Metering plug, water pump (120 V) | As the boiler's | Backup hot-water signal (the pump also runs for cold water); also the [Water module](Water-module)'s pump input | The same model as the boiler's; power-on state **on**; the pump's nameplate running amps well under the plug's 15 A; monitoring only: no automation switches it |
 | Zigbee coordinator: SONOFF Dongle Max (Dongle-M), PoE | Zigbee | The metering plugs now, and Zigbee devices added later | On Ethernet in a central spot, no USB on the box; EFR32MG24 chip, so Zigbee2MQTT uses its ember adapter over TCP (the address and port its web page shows); kept in Zigbee coordinator mode (it can be switched to a Thread radio, but only one at a time); a Zigbee channel clear of the Wi-Fi (15, 20 or 25) |
 | Z-Wave controller: SONOFF Z-Wave 800 PoE Dongle Max (Dongle-MZG23) | Z-Wave | Talks to the thermostat | On Ethernet, no USB on the box; Z-Wave JS UI connects to it over TCP (the address and port its web page shows); US region; the network's security keys live in Z-Wave JS UI's data, which the box's USB backup must include (lose them and every device has to be paired again) |
 | Tank level sensor | Bluetooth | Mopeka Pro Check on the 500 gal horizontal tank, above ground | Built: the propane module (v0.2.37) |
@@ -225,5 +225,10 @@ Each step is its own PR and release; the boiler resets come last, after a week o
 - [x] Which power monitor for the water pump?
 
   Answer: the pump is 120 V, so the same metering plug as the boiler's.
-- [ ] The floor loops' total flow (GPM) from the manifold flow meters, and whether the loops hold water or a glycol mix.
-- [ ] The water pump's running amps from its nameplate, to confirm the plug's rating.
+- [ ] The floor loops' total flow (GPM) from the manifold flow meters.
+- [x] Water or a glycol mix in the floor loops?
+
+  Answer: 50/50 propylene glycol (the boiler module's *Propylene glycol 50%*, factor 452).
+- [x] The water pump's running amps from its nameplate, to confirm the plug's rating.
+
+  Answer: 10 A at 120 V, well under the plug's 15 A. The same plug also feeds the [Water module](Water-module), which uses the 10 A for its over-nameplate alert.
