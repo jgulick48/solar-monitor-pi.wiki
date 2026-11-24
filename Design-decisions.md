@@ -18,6 +18,7 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-24 | ntfy on the box itself: deny-all server reached only through the box's tunnel, a write-only token for the box and a read-only password for the phones; iPhone pushes through ntfy.sh's upstream with only a topic hash | Alerts stay off third-party servers; the box never opens a port |
 | 2026-11-24 | Module dashboards (*Boiler*, *Water*) always ship in Grafana, empty while their module is off, instead of being added and removed with the module | Simpler, and history stays browsable after a module is turned off |
 | 2026-11-24 | Per-day bars come from one sample per finished day, stamped at local noon and written once (`setup/vmdays.py`), not from the "today" counters | Grafana cuts days at UTC midnight (17:00 in Arizona), so bars from the counters would mix two local days |
 | 2026-11-24 | A panel showing a Home Assistant entity's raw readings finds it through `<module>_role_info{role,entity_id}` | The entity differs per site; the dashboard needs no editing when the owner picks a different one |

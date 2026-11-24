@@ -52,7 +52,7 @@ Every alert on the box goes through one place, `script.solar_notify` in the box'
 | Channel | How it reaches the phone | Setup on the box | Notes |
 | --- | --- | --- | --- |
 | HA phone app | HA's push relay to the companion app | Pick the phones (`notify.mobile_app_*`) | Needs the app signed in to the box, remotely through the Cloudflare tunnel |
-| ntfy | A topic on ntfy.sh, or a self-hosted ntfy behind the tunnel | Server URL, topic, optional token | Works without the HA app; on ntfy.sh use a long random topic and a token |
+| ntfy | A topic on ntfy.sh or another server, or ntfy on the box itself (v0.2.47) | Server URL, topic, optional token; or "this box" | Works without the HA app; on ntfy.sh use a long random topic and a token |
 | Wall display | Voice module announcement + chime | Already there | For critical alerts only, during display on-hours |
 
 Each alert carries a **priority**, and the module routes by priority:
@@ -62,6 +62,19 @@ Each alert carries a **priority**, and the module routes by priority:
 - **Info** (boiler running again, propane filled, daily summary): one channel, never at night.
 
 The same alert is not sent twice within 30 minutes. The module's page shows the last 100 sent alerts, a test button per channel, and quiet hours (default 22:00 to 07:00). The existing solar alerts move onto it without changing what they say.
+
+### ntfy on this box
+
+**Built: v0.2.47 (PR #77).** The ntfy channel can post to an ntfy server running on the box itself, instead of ntfy.sh or a server of the owner's. Nothing about the alerts then passes through anyone else's server. It is chosen on the setup page under Notifications, ntfy, *Where*: "this box" or "a server". "This box" needs remote access (the box's own Cloudflare tunnel) and is greyed out without it, since the phones have to reach the server from anywhere.
+
+- **The server:** the `ntfy` compose service (the official ntfy image, pinned), started only while chosen. It listens on the box's localhost only; the tunnel carries it to the phones at `<name>-ntfy.<domain>`, next to the box's own address. The route and its DNS record are added and removed with the choice, follow a rename of remote access, and go when remote access is turned off.
+- **Locked down:** the server denies everything by default, with no sign-up, no logins on the web and no web app. Two accounts are written into its config, both with generated secrets kept in the box's secrets file:
+  - `box` can only post to the alert topic, with an access token; the module posts over localhost.
+  - `phone` can only read that topic, with a password.
+- **Phones:** the setup page shows what to enter in the ntfy app: the server address, the topic, the user `phone` and its password. A button makes a new password; phones then need it entered again.
+- **iPhones:** Apple only delivers pushes through ntfy.sh's account, so for each message the box sends ntfy.sh a wake-up that carries only a hash of the topic, never the message. The phone then fetches the message from the box itself.
+
+Tested on the test Pi with a real server: the box's token posts, the phone's password reads, and everything else is refused (anonymous, the box reading, the phone posting, another topic, a wrong password, the web app, sign-up). **Not tested yet:** the live Cloudflare route and the phone apps. The first field box has no remote access of its own, so it stays on the HA app.
 
 ## Propane module
 
@@ -190,7 +203,7 @@ The radio containers are switched on by the modules that need them, the way the 
 
 Each step is its own PR and release; the boiler resets come last, after a week of watching.
 
-1. ~~**Notifications module.**~~ Done: v0.2.36 (PR #65). HA app and ntfy channels, the wall display for critical alerts; the existing solar alerts go through it. Self-hosted ntfy on the box comes later.
+1. ~~**Notifications module.**~~ Done: v0.2.36 (PR #65). HA app and ntfy channels, the wall display for critical alerts; the existing solar alerts go through it. ntfy on the box itself followed in v0.2.47 (PR #77).
 2. ~~**Propane module.**~~ Done: v0.2.37 (PR #66). Mopeka Pro Check through pro-check-server.
 3. ~~**Probe board and radios.**~~ Done: the ESPHome configuration for the Waveshare ESP32-P4-ETH board (PR #68), Z-Wave JS and Zigbee2MQTT (v0.2.38), and Home Assistant states for the modules through statestream, kept in VictoriaMetrics (v0.2.39, PR #69).
 4. **Boiler module, monitoring only.** Built: v0.2.40 (PR #70); the week starts once the probe board, the plugs and the thermostat are in Home Assistant and the module is on. One week of learning power levels, probe offsets, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
@@ -210,7 +223,7 @@ Each step is its own PR and release; the boiler resets come last, after a week o
   Answer: 500 gallon horizontal, above ground; it supports a remote sender but could also use the Mopeka Pro Check sensor.
 - [x] ntfy on ntfy.sh, or self-hosted behind the tunnel?
 
-  Answer: let the user choose; if a Cloudflare site is already set up, recommend self-hosted.
+  Answer: let the user choose; if a Cloudflare site is already set up, recommend self-hosted. Built as ntfy on the box itself (v0.2.47).
 - [x] Who gets notified, and which phones have the HA app?
 
   Answer: configurable in the setup (built: tick phones on the setup page).
