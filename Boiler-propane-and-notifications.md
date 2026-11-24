@@ -181,6 +181,7 @@ Everything follows the existing module pattern: settings in `state/modules/<id>.
 | `notifications` module | Module (v0.2.36) | Channels, priorities, quiet hours, sent log; routes `script.solar_notify` |
 | `propane` module | Module + container (v0.2.37) | Level, use, days to empty, fill log; HA sensors; card and page |
 | `boiler` module | Module + collector job (v0.2.40; resets v0.2.42) | Device choice (a picker per role from Home Assistant's temperature sensors: floor supply, floor return and boiler supply required, the rest optional, each showing what it adds), probe offsets, learned power levels, boiler state, heat delivered, reset log; card and page with the loop drawing |
+| Grafana dashboard *Boiler* | `stack/grafana/dashboards/boiler.json` (v0.2.46) | Burner state and share, probe temperatures with a °F/°C switch, burner/call/hot-water timeline, floor difference, heat to the floor, faults; per day burner minutes (heating vs hot water), heat delivered, degree days with the outdoor mean, runs and faults; probe offsets |
 | Boiler reset automation | HA package `solar_boiler.yaml`, written by the boiler module (v0.2.42) | The only part that switches anything; reads the module's state and limits, calls `script.solar_notify` |
 
 The radio containers are switched on by the modules that need them, the way the cameras module turns on go2rtc.

@@ -72,7 +72,7 @@ MODULE = Module(
 | `tiles` | Registers tiles with the wall display (see *Wall display*) |
 | `alerts` | Merged into the display's alerts and the Home Assistant alert list |
 | `ha_fields` | Merged into `/api/ha`, prefixed with the module id to avoid clashes |
-| `dashboard` | Copied into Grafana's provisioning folder when enabled, removed when disabled |
+| `dashboard` | Planned as copied in when enabled; as built (v0.2.46) the module dashboards always ship and show nothing while their module is off |
 
 Metrics a module writes to VictoriaMetrics are named `<id>_<what>_<unit>` (for example `water_tank_level_percent`), so dashboards and alerts never collide.
 
@@ -165,4 +165,6 @@ Phase 1 is most of the work but carries no feature risk: it is the refactor ever
 - [ ] Should modules ever **control** equipment (turn off a mini split's electric heat on low battery, as another site does), or only monitor? Control needs confirmation rules and a much higher bar for testing. Answer: modules should not control equipment, that should be handled by automation within HA and not done external to it.
 - [ ] Which sites can test which modules: who has a water tank sensor, a boiler, multi-zone mini splits? (The first field box has a boiler and a metered water pump; no tank sensor or water meter yet.)
 - [ ] Is the Pi 4 the minimum hardware, or should module-heavy sites be pointed to a Pi 5?
-- [ ] Does Grafana stay per-module dashboards, or one site dashboard that grows a row per enabled module?
+- [x] Does Grafana stay per-module dashboards, or one site dashboard that grows a row per enabled module?
+
+  Answer (v0.2.46): one dashboard per module (*Boiler*, *Water*) beside the Solar overview. They ship as files in the stack and are always there, empty while their module is off, rather than being added and removed by the module switch: simpler, and a module's history stays browsable after it is turned off.

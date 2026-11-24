@@ -71,7 +71,14 @@ The nonstop alert comes up to about a minute after the limit: the 30 s allowed f
 - **VictoriaMetrics:**
   - `water_pump_running`, `water_pump_run_seconds_today`, `water_pump_starts_today`, `water_pump_usual_watts`;
   - `water_used_today_gal{source}`, `water_tank_level_percent`, `water_tank_gallons`, `water_days_left`;
-  - `water_rule_active{rule}`.
+  - `water_rule_active{rule}`;
+  - `water_role_info{role,entity_id}`: which Home Assistant entity fills each role (v0.2.46);
+  - one sample per finished day, stamped at local noon (v0.2.46): `water_day_used_gal{source}`, `water_day_pump_run_minutes`, `water_day_pump_runs`, `water_day_longest_run_seconds`, `water_day_tank_filled_gal`, `water_day_night_hours`.
+- **Grafana dashboard *Water*** (v0.2.46, Solar folder):
+  - top row: pump now, run time and starts today, used today, tank, alerts now;
+  - the pump plug's raw power, with the highest reading per slot so short runs still show at long ranges;
+  - starts and run time per hour, tank level, meter total, days left, an alerts timeline;
+  - per day: use (by source), pump run time, runs with the longest run, night hours with water use.
 
 State is kept in `state/water.json`.
 

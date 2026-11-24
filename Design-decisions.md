@@ -18,6 +18,9 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-24 | Module dashboards (*Boiler*, *Water*) always ship in Grafana, empty while their module is off, instead of being added and removed with the module | Simpler, and history stays browsable after a module is turned off |
+| 2026-11-24 | Per-day bars come from one sample per finished day, stamped at local noon and written once (`setup/vmdays.py`), not from the "today" counters | Grafana cuts days at UTC midnight (17:00 in Arizona), so bars from the counters would mix two local days |
+| 2026-11-24 | A panel showing a Home Assistant entity's raw readings finds it through `<module>_role_info{role,entity_id}` | The entity differs per site; the dashboard needs no editing when the owner picks a different one |
 | 2026-11-24 | Water module: pump plug, tank level and water meter are all optional; use per day comes from the meter, else the tank's drops, else run time × the pump's flow (shown as an estimate) | Sites differ: a well with a pressure tank may have only the pump plug; each extra input makes the numbers measured instead of estimated |
 | 2026-11-24 | Pump runs are found from every plug reading stored in VictoriaMetrics, not from the once-a-minute step | A pressure tank gives runs of 20 s or less; a minute's look would miss most of them and undercount starts |
 | 2026-11-24 | The overnight leak check needs water in every hour from 1 to 5 am (meter flow, or else a pump start in each hour) | One trip to the bathroom shouldn't alert; a running toilet or a leak shows in every hour |
