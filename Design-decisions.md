@@ -18,6 +18,10 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-25 | The box adds Home Assistant's UniFi Protect integration itself, with its own API key (API-key-only mode), once; a deleted one stays deleted, the owner's own is left alone | The cameras belong in the phone app too, and the box already holds a key; a second Protect login would be one more thing to set up |
+| 2026-11-25 | A phone-first *Home* dashboard written by the box (YAML, from the enabled modules and Home Assistant's camera registry), replaced on every change | One page to check on the place when away; generated so it follows the modules and cameras without the owner editing it; YAML dashboards reload without restarting Home Assistant |
+| 2026-11-25 | Remote support makes Home Assistant trust a proxy on localhost, as remote access does, and leaves it on afterwards | The helper's Home Assistant hostname comes through cloudflared on localhost and got 400 on boxes without remote access; the setting trusts only the box itself |
+| 2026-11-25 | Camera names on the wall display and in announcements follow UniFi Protect, checked every 5 minutes, with no new stream links | Protect's event stream doesn't carry device changes; re-fetching links would restart the camera service for a rename |
 | 2026-11-25 | The box builds the probe board's firmware itself (ESPHome's container), installs it over USB and then over the network, and writes the board's Home Assistant entry with the key | Each box keeps its own encryption key and update password, which a prebuilt firmware couldn't carry; nobody has to type the key |
 | 2026-11-25 | A test compares the enclosure with the carrier board (holes, ports, jacks), reading both source files | The case's standoffs stayed at the old places when the board's holes moved |
 | 2026-11-25 | With a local weather station, current conditions come from the station but the forecast still comes from Open-Meteo, calibrated against the station | A station has no forecast, and the advisor needs one |

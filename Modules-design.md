@@ -92,6 +92,14 @@ One generic module, `ha_devices`, turns chosen Home Assistant entities into wall
 
 **Limits.** It shows what Home Assistant knows, nothing more. It does no unit conversions beyond the display's own unit setting. Anything that needs logic across several entities (days of water left, a boiler's temperature difference) belongs in a domain module, which can build on `ha_devices` for its inputs.
 
+### The other way: the box in Home Assistant
+
+Besides reading Home Assistant, the box puts its own things into it, so the Home Assistant app is the way to check on the place when away (through remote access):
+
+- **Cameras (v0.2.52, PR #87).** Once UniFi Protect is connected on the setup page, the box adds Home Assistant's own UniFi Protect integration with the same API key, in its API-key-only mode (Home Assistant 2026.11). That gives live video, snapshots, detections and doorbell events, without a second Protect login. It writes the config entry once, while Home Assistant is stopped. An integration the owner deletes stays deleted, and one the owner added with a Protect login is left alone.
+- **Home dashboard (v0.2.52, PR #87).** A phone-first YAML dashboard, *Home*, written by the box from its enabled modules and the camera entities in Home Assistant's registry. It shows alerts and generator advice, battery and solar, the cameras (the wall display's picks first), a short section per enabled module, and today's totals with links to the Solar and Energy pages. Home Assistant re-reads YAML dashboards when they're opened, so the box can rewrite it (every 5 minutes, when anything changed) without restarting Home Assistant. Like the Solar dashboard it's replaced on every change: owners copy cards into a dashboard of their own to customise.
+- **Camera names follow Protect (v0.2.51, PR #85).** The wall display and the voice keep a copy of the picked cameras' names. The box checks Protect's names every 5 minutes, and whenever the setup page lists the cameras, so a rename in Protect reaches both without changing the stream links.
+
 ## Domain modules
 
 A domain module is worth writing only when it adds logic Home Assistant doesn't have, as the battery-high estimate and the generator advice do for solar. Each takes its inputs from `ha_devices` entities, so it works with any brand of sensor.
