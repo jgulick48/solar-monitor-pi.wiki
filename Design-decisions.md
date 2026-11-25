@@ -18,6 +18,11 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-25 | The box builds the probe board's firmware itself (ESPHome's container), installs it over USB and then over the network, and writes the board's Home Assistant entry with the key | Each box keeps its own encryption key and update password, which a prebuilt firmware couldn't carry; nobody has to type the key |
+| 2026-11-25 | A test compares the enclosure with the carrier board (holes, ports, jacks), reading both source files | The case's standoffs stayed at the old places when the board's holes moved |
+| 2026-11-25 | With a local weather station, current conditions come from the station but the forecast still comes from Open-Meteo, calibrated against the station | A station has no forecast, and the advisor needs one |
+| 2026-11-25 | Restoring a backup re-applies SSH access | A restore brought back the SSH settings but not the access itself |
+| 2026-11-24 | Probe board: one 1-Wire bus per probe port, each on its own GPIO, on a carrier PCB with pluggable terminals; CT clamps on 3.5 mm jacks | The port identifies the probe (no addresses), a bad probe or long run affects only itself, and the clamps plug in without cutting |
 | 2026-11-24 | Setup page: one *Save site settings* bar for the main form, shown pinned with an unsaved-changes state; buttons inside the form act without reloading the page; sections with their own forms grouped under *Saved separately* | The owner couldn't tell what saved on its own or which Save to press; test buttons used to discard unsaved edits and say "Saved" |
 | 2026-11-24 | ntfy on the box itself: deny-all server reached only through the box's tunnel, a write-only token for the box and a read-only password for the phones; iPhone pushes through ntfy.sh's upstream with only a topic hash | Alerts stay off third-party servers; the box never opens a port |
 | 2026-11-24 | Module dashboards (*Boiler*, *Water*) always ship in Grafana, empty while their module is off, instead of being added and removed with the module | Simpler, and history stays browsable after a module is turned off |

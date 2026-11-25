@@ -8,7 +8,7 @@ Assistant and a wall display, and grows through optional modules. How to install
 | --- | --- | --- |
 | [Design decisions](Design-decisions) | Every decision that shaped the box, newest first, with the reason | Kept current |
 | [Modules design](Modules-design) | Core plus built-in optional modules; module interface, settings, wall display, rollout phases | Phase 1 features moved (v0.2.34) |
-| [Boiler, propane and notifications](Boiler-propane-and-notifications) | Notifications routing, propane tank tracking, boiler monitoring with a limited automatic reset, efficiency | Notifications (v0.2.36, ntfy on the box v0.2.47), Propane (v0.2.37) built; boiler monitoring v0.2.40, panels v0.2.41, resets v0.2.42, efficiency v0.2.43: all built; Grafana dashboard v0.2.46 |
+| [Boiler, propane and notifications](Boiler-propane-and-notifications) | Notifications routing, propane tank tracking, boiler monitoring with a limited automatic reset, efficiency | Notifications (v0.2.36, ntfy on the box v0.2.47), Propane (v0.2.37) built; boiler monitoring v0.2.40, panels v0.2.41, resets v0.2.42, efficiency v0.2.43: all built; Grafana dashboard v0.2.46; probe carrier PCB and enclosure v0.2.49; firmware installed from the setup page v0.2.50 |
 | [Water module](Water-module) | Water pump, storage tank and water meter from Home Assistant: run time, use per day, days of water left, leak and pump alerts | Built (v0.2.45); Grafana dashboard v0.2.46 |
 | [Roadmap](https://github.com/jgulick48/solar-monitor-pi/blob/main/docs/roadmap.md) | Feature ideas not yet started | In the repository |
 

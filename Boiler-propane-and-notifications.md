@@ -1,4 +1,4 @@
-*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36), Propane (v0.2.37), the probe board and radios (v0.2.38), Home Assistant states for the modules (v0.2.39) the boiler module's monitoring (v0.2.40), wall-display panels (v0.2.41) the boiler resets (v0.2.42) and the efficiency figures (v0.2.43) are built: every step of the rollout; see Rollout and Open questions.*
+*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36), Propane (v0.2.37), the probe board and radios (v0.2.38), Home Assistant states for the modules (v0.2.39) the boiler module's monitoring (v0.2.40), wall-display panels (v0.2.41) the boiler resets (v0.2.42) and the efficiency figures (v0.2.43) are built: every step of the rollout; see Rollout and Open questions. The probe board's carrier PCB and printed enclosure followed (v0.2.49, fixes in v0.2.50), and the box installs the board's firmware itself from the setup page (v0.2.50).*
 
 ## Summary
 
@@ -18,20 +18,20 @@ The thermostat's call for heat is the heating demand, probe 5 on the hot-water o
 
 ## Hardware
 
-The temperatures come from DS18B20 probes on a wired, PoE-powered Waveshare ESP32-P4-ETH board running ESPHome (three probes required, up to seven); the rest is two metering plugs, the Mopeka tank sensor and the thermostat.
+The temperatures come from DS18B20 probes on a wired, PoE-powered Waveshare ESP32-P4-ETH board running ESPHome, plugged into a carrier board with eight probe ports (three probes required); the rest is two metering plugs, the Mopeka tank sensor and the thermostat.
 
 | Part | Connection | What it does | Must have |
 | --- | --- | --- | --- |
-| Probe board: Waveshare ESP32-P4-ETH with its PoE module | Ethernet (PoE) | Reads the probes; ESPHome, connected to Home Assistant | A PoE switch port or injector; near the boiler and manifold, with the slab on its own 1-Wire bus; not isolated, so it is flashed over USB with the Ethernet cable unplugged |
-| Probe 1: floor supply | DS18B20 on the boiler bus | In the manifold's supply well | Required. Stainless waterproof probe with silicone cable; thermal paste in the well |
-| Probe 2: floor return | DS18B20 | In the manifold's return well | Required. As probe 1 |
-| Probe 3: boiler supply | DS18B20 | On the metal fitting at the boiler outlet | Required. Clamped with paste, insulated over |
-| Probe 4: boiler return | DS18B20 | On the boiler's return fitting | Optional: shows whether the boiler condenses (return under about 130 °F). As probe 3 |
-| Probe 5: hot-water outlet | DS18B20 | On the combi's domestic hot-water outlet pipe: jumps within seconds of any hot-water draw | Optional: without it the water pump's plug signals a draw. As probe 3 |
-| Probe 6: slab near the boiler | DS18B20 on the slab bus | In a sensor conduit in the slab if one was poured (mid-floor, between two tubes), else on the floor surface in an inside spot out of the sun | Optional, monitoring only: the thermostat's air temperature stays in control |
-| Probe 7: slab far | DS18B20 on the slab bus | As probe 6, at the far end of the floor's loops (the coolest part of the slab) | Optional: with probe 6, how evenly the slab heats |
-| Optional: heat-call sense | 24 VAC input on the board | The Taco SR501's call to the boiler, wired, independent of the Z-Wave thermostat | An isolated 24 VAC sensing input (optocoupler) |
-| Optional: pump current | Current clamps on the board | The panel's boiler and floor pumps actually running | Split-core clamps, one per pump |
+| Probe board: Waveshare ESP32-P4-ETH with its PoE module | Ethernet (PoE) | Reads the probes; ESPHome, connected to Home Assistant | A PoE switch port or injector; near the boiler and manifold; not isolated, so its first install is over USB with the Ethernet cable unplugged (from the box's setup page, see below) |
+| Probe 1: floor supply | DS18B20 on port P1 | In the manifold's supply well | Required. Stainless waterproof probe with silicone cable; thermal paste in the well |
+| Probe 2: floor return | DS18B20 on port P2 | In the manifold's return well | Required. As probe 1 |
+| Probe 3: boiler supply | DS18B20 on port P3 | On the metal fitting at the boiler outlet | Required. Clamped with paste, insulated over |
+| Probe 4: boiler return | DS18B20 on port P4 | On the boiler's return fitting | Optional: shows whether the boiler condenses (return under about 130 °F). As probe 3 |
+| Probe 5: hot-water outlet | DS18B20 on port P5 | On the combi's domestic hot-water outlet pipe: jumps within seconds of any hot-water draw | Optional: without it the water pump's plug signals a draw. As probe 3 |
+| Probe 6: slab near the boiler | DS18B20 on port P6 | In a sensor conduit in the slab if one was poured (mid-floor, between two tubes), else on the floor surface in an inside spot out of the sun | Optional, monitoring only: the thermostat's air temperature stays in control |
+| Probe 7: slab far | DS18B20 on port P7 | As probe 6, at the far end of the floor's loops (the coolest part of the slab) | Optional: with probe 6, how evenly the slab heats |
+| Optional: heat-call sense | The carrier's HEAT terminal | The Taco SR501's call to the boiler, wired, independent of the Z-Wave thermostat | An isolated 24 VAC sensing input (optocoupler) |
+| Optional: pump current | Clamps on 3.5 mm plugs, into the carrier's CT1 and CT2 jacks | The panel's boiler and floor pumps actually running | Split-core clamps with 3.5 mm plugs (no cutting), one per pump |
 | Metering plug, boiler | Zigbee | Boiler power reading and the reset switch | 15 A rating; power-on state set to **on** so the boiler returns after an outage |
 | Metering plug, water pump (120 V) | As the boiler's | Backup hot-water signal (the pump also runs for cold water); also the [Water module](Water-module)'s pump input | The same model as the boiler's; power-on state **on**; the pump's nameplate running amps well under the plug's 15 A; monitoring only: no automation switches it |
 | Zigbee coordinator: SONOFF Dongle Max (Dongle-M), PoE | Zigbee | The metering plugs now, and Zigbee devices added later | On Ethernet in a central spot, no USB on the box; EFR32MG24 chip, so Zigbee2MQTT uses its ember adapter over TCP (the address and port its web page shows); kept in Zigbee coordinator mode (it can be switched to a Thread radio, but only one at a time); a Zigbee channel clear of the Wi-Fi (15, 20 or 25) |
@@ -39,7 +39,16 @@ The temperatures come from DS18B20 probes on a wired, PoE-powered Waveshare ESP3
 | Tank level sensor | Bluetooth | Mopeka Pro Check on the 500 gal horizontal tank, above ground | Built: the propane module (v0.2.37) |
 | Thermostat | Z-Wave | Honeywell T6 Z-Wave: call for heat, room temperature | 24 V with batteries, on the loop controls' supply; on an inside ground-floor wall, out of the sun and away from the stairwell |
 
-**Probe wiring.** Two 1-Wire buses, the boiler room's (probes 1 to 5) and the slab's (6 and 7), each run from sensor to sensor in a line (not a star), three wires (not parasite power), with a 4.7 kΩ pull-up, or about 2.2 kΩ on long runs; twisted pair such as Cat5 works for tens of feet. 1-Wire has no five-probe limit; total cable length is what limits a bus, so the long slab run gets its own. Every DS18B20 has its own address: when setting up, warm each probe in a hand and note which address moves.
+**Probe wiring.** Each probe has its own port and its own 1-Wire bus on its own GPIO (v0.2.49), so the port *is* the probe's identity: no addresses to find, a long slab run doesn't load the others, and a failed probe takes out only itself. P8 is spare. Each port is a 3-pin 5.08 mm pluggable terminal (3V3, data, ground: three wires, not parasite power) with its own 4.7 kΩ pull-up on the carrier; twisted pair such as Cat5 works for tens of feet.
+
+**Carrier board and enclosure (v0.2.49).** A 100 × 60 mm two-layer carrier (`esphome/carrier/`: the KiCad board is generated by a script and routed with Freerouting; through-hole and SMD versions, Gerbers in the repository) takes the ESP32-P4-ETH with its PoE module on headers, four probe ports on each long side, the HEAT terminal, the two CT jacks, and headers for an SSD1306 OLED, a wake button and spare GPIOs. The PETG enclosure (`esphome/enclosure/`, OpenSCAD) splits along the top of the terminals so the board drops in. It has screw tabs, the RJ45 flush with the wall, holes for BOOT, RESET and the lid's wake button, a window for the OLED, and labels as a second colour for multi-material printers. A test checks the case against the board (standoffs under the mounting holes, port windows, jacks), added after the standoffs drifted once (fixed in v0.2.50).
+
+**Installing the firmware from the box (v0.2.50).** The setup page's *Boiler probe board* module:
+
+- names the eight ports (the names go into Home Assistant and onto the OLED);
+- builds the firmware on the box with ESPHome's own container and the box's own encryption key and update password (the first build downloads about 2 GB: ESPHome and the ESP32 toolchain);
+- installs it over USB the first time (the ESP32 plugged into the Pi, PoE unplugged) and over the network after that;
+- adds the board to the box's Home Assistant with the key, so nobody types it.
 
 **Probe accuracy.** Each DS18B20 is ±0.5 °C, so a difference between two probes can be off by up to about 2 °F, around 12% of a 15 °F floor difference. The boiler module zeroes each pair against each other (1 and 2, 3 and 4) whenever the pumps have been off long enough for both to read the same, and keeps the learned offsets. Putting the probes in one cup of water before installing gives a first offset.
 
@@ -188,6 +197,7 @@ Everything follows the existing module pattern: settings in `state/modules/<id>.
 | Piece | Kind | What it adds |
 | --- | --- | --- |
 | ESPHome probe board | On the network, not on the box | The probes and optional sensing inputs, connected to Home Assistant's ESPHome integration |
+| `probeboard` module | Module (v0.2.50) | Port names; builds the board's firmware on the box (ESPHome container), installs it over USB or the network, adds it to Home Assistant |
 | Home Assistant states for the modules | MQTT statestream in the box's HA package, a listener in the collector | The boiler module reads the probes, plugs and thermostat without a Home Assistant token; Mosquitto stays local to the box |
 | Z-Wave JS UI | Compose profile `zwave` | Controller for the thermostat; HA's Z-Wave integration connected by the setup |
 | Zigbee2MQTT | Compose profile `zigbee` | Talks to the network Zigbee coordinator; the plugs and any Zigbee devices added later appear in Home Assistant through MQTT discovery |
@@ -205,7 +215,7 @@ Each step is its own PR and release; the boiler resets come last, after a week o
 
 1. ~~**Notifications module.**~~ Done: v0.2.36 (PR #65). HA app and ntfy channels, the wall display for critical alerts; the existing solar alerts go through it. ntfy on the box itself followed in v0.2.47 (PR #77).
 2. ~~**Propane module.**~~ Done: v0.2.37 (PR #66). Mopeka Pro Check through pro-check-server.
-3. ~~**Probe board and radios.**~~ Done: the ESPHome configuration for the Waveshare ESP32-P4-ETH board (PR #68), Z-Wave JS and Zigbee2MQTT (v0.2.38), and Home Assistant states for the modules through statestream, kept in VictoriaMetrics (v0.2.39, PR #69).
+3. ~~**Probe board and radios.**~~ Done: the ESPHome configuration for the Waveshare ESP32-P4-ETH board (PR #68), Z-Wave JS and Zigbee2MQTT (v0.2.38), and Home Assistant states for the modules through statestream, kept in VictoriaMetrics (v0.2.39, PR #69). Then the carrier PCB and enclosure (v0.2.49, PR #79; fixes PR #82, #83) and installing the firmware from the setup page (v0.2.50, PR #84).
 4. **Boiler module, monitoring only.** Built: v0.2.40 (PR #70); the week starts once the probe board, the plugs and the thermostat are in Home Assistant and the module is on. One week of learning power levels, probe offsets, warm-up times, hot-water runs and floor response, with faults logged but no resets. I review that week for false faults before step 5.
 5. ~~**Boiler resets on.**~~ Built: v0.2.42 (PR #72), with the limits above; turned on at the site once a week of monitoring has been reviewed.
 6. ~~**Efficiency and heat output.**~~ Built: v0.2.43 (PR #73); the figures start once the floor flow is entered. Floor flow, heating fluid and specs in the module settings; heat delivered, the house's heat loss and boiler heating efficiency.
