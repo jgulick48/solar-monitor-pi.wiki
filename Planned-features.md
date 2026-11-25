@@ -6,8 +6,8 @@ The box already says when to start the generator and watches the boiler, water a
 
 | Phase | Feature | Status |
 | --- | --- | --- |
-| 1 | Weekly usage prediction | Planned |
-| 1 | Dongle health | Planned |
+| 1 | Weekly usage prediction | Built, in review (PR #92) |
+| 1 | Dongle health | Built, in review (PR #93) |
 | 2 | "Stop the generator" | Planned |
 | 2 | "Good time to run big loads" | Planned |
 | 2 | Storm and dull-spell outlook | Planned |
@@ -31,9 +31,11 @@ The usage prediction comes first because the generator advice, spare power and t
 - A profile of 168 values, one per hour of the week in the site's time zone: the median load in that hour over the last 4 to 8 weeks. The median ignores one-off days.
 - A level factor: how the last 3 days compare with what the profile expected for those same hours, limited to 0.6 to 1.6. Guests, a cold snap or a new freezer raise the whole profile at once instead of waiting weeks.
 - Expected load at a time = profile for that hour of the week × level.
-- The collector rebuilds it once a day from VictoriaMetrics and keeps it in `state/load-profile.json`.
+- The collector rebuilds it every hour from VictoriaMetrics, so the level stays current, and keeps it in `state/load-profile.json`.
 
-**Proving it.** The same job backtests both methods on the site's own history: for each of the last 28 evenings, predict the next 24 hours' use both ways and compare with what happened. The box uses the weekly profile only when its error is lower, and records both errors so the choice is visible. With under 2 weeks of history it stays on the flat average.
+**Proving it.** The same job backtests both methods on the site's own history: for each of the last 28 nights, predict the use from 4 PM to 9 the next morning both ways, with only what was known at 4 PM, and compare with what happened. That window is the one the generator advice has to get right, and it lets a site with no weekly rhythm still gain from the profile's shape through the day. The box uses the profile only when its error is lower, and records both errors so the choice is visible. With under 2 weeks of history, or fewer than 7 nights to test on, it stays on the flat average.
+
+**First result.** On 84 days from a site whose load is nearly constant around the clock, both methods were off by about 0.65 kWh a night, so that site stays on the flat average: the check works as intended.
 
 **Where it's used.** The generator advice's overnight simulation, "lasts about", and in Phase 2 the stop advice, spare power and the outlook. Home Assistant gets *expected use tomorrow* (kWh) with the usual figure for that weekday.
 
@@ -41,7 +43,7 @@ The usage prediction comes first because the generator advice, spare power and t
 
 **Today** the box alerts when a dongle's connection is down. A dongle can also stay connected and send nothing (seen for 10 minutes at a time), which shows only as stale figures.
 
-**Design.** Per dongle, from the bridge's own metrics: seconds since its last valid data, whether it's connected, and reconnects in the last 24 hours. Shown on the setup page beside each dongle and sent to Home Assistant. A new alert, *dongle quiet*: connected, but no data for 3 minutes. Many reconnects in a day (more than 10) is a note, not an alert: it points at weak Wi-Fi or too many clients on the dongle.
+**Design.** Per dongle, from the bridge's own metrics: seconds since its last valid data, whether it's connected, and reconnects in the last 24 hours. Shown on the status page beside each dongle and sent to Home Assistant. A new alert, *dongle quiet*: connected, but no data for 3 minutes; Home Assistant notifies after 5. Box health already notes a dongle that drops off the network 6 or more times in a day: that points at weak Wi-Fi or too many clients on the dongle.
 
 ## Phase 2: advice
 
