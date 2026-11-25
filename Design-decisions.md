@@ -18,6 +18,7 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-25 | With a Chargeverter's current entered, the generator advice says how long to run: the kWh needed over amps × the battery's resting voltage (51.2 V without a reading), rounded up to 15 minutes (v0.2.53) | The owner sets the charger's amps on its dial, so the charging power is known; the resting voltage is below the charging voltage, so the estimate errs long, which is the safe side |
 | 2026-11-25 | The box adds Home Assistant's UniFi Protect integration itself, with its own API key (API-key-only mode), once; a deleted one stays deleted, the owner's own is left alone | The cameras belong in the phone app too, and the box already holds a key; a second Protect login would be one more thing to set up |
 | 2026-11-25 | A phone-first *Home* dashboard written by the box (YAML, from the enabled modules and Home Assistant's camera registry), replaced on every change | One page to check on the place when away; generated so it follows the modules and cameras without the owner editing it; YAML dashboards reload without restarting Home Assistant |
 | 2026-11-25 | Remote support makes Home Assistant trust a proxy on localhost, as remote access does, and leaves it on afterwards | The helper's Home Assistant hostname comes through cloudflared on localhost and got 400 on boxes without remote access; the setting trusts only the box itself |
