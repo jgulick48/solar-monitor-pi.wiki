@@ -1,4 +1,4 @@
-*Planned 2026-11-25. Eleven features in four phases; each is its own PR and release. Status is in the table and is updated as they ship.*
+*Planned 2026-11-25; all eleven features were built by v0.2.58 (2026-11-25). Each was its own PR. The table says which release has each one. The six roadmap ideas that followed are at the end of the page.*
 
 ## Summary
 
@@ -6,17 +6,17 @@ The box already says when to start the generator and watches the boiler, water a
 
 | Phase | Feature | Status |
 | --- | --- | --- |
-| 1 | Weekly usage prediction | Built, in review (PR #92) |
-| 1 | Dongle health | Built, in review (PR #93) |
-| 2 | "Stop the generator" | Planned |
-| 2 | "Good time to run big loads" | Planned |
-| 2 | Storm and dull-spell outlook | Planned |
-| 2 | Freeze protection | Planned |
-| 3 | Snapshot notifications | Planned |
-| 3 | First-run check | Planned |
-| 3 | Config export and import | Planned |
-| 3 | Year-over-year comparison | Planned |
-| 4 | Follow another site | Planned |
+| 1 | Weekly usage prediction | Built: v0.2.55 (PR #92) |
+| 1 | Dongle health | Built: v0.2.55 (PR #93) |
+| 2 | "Stop the generator" | Built: v0.2.56 (PR #94) |
+| 2 | "Good time to run big loads" | Built: v0.2.56 (PR #95) |
+| 2 | Storm and dull-spell outlook | Built: v0.2.56 (PR #96) |
+| 2 | Freeze protection | Built: v0.2.56 (PR #97) |
+| 3 | Snapshot notifications | Built: v0.2.57 (PR #99) |
+| 3 | First-run check | Built: v0.2.57 (PR #100), as the *Check-up* page |
+| 3 | Config export and import | Built: v0.2.57 (PR #101) |
+| 3 | Year-over-year comparison | Built: v0.2.57 (PR #102), as the *History* page |
+| 4 | Follow another site | Built: v0.2.58 (PR #103) |
 
 The usage prediction comes first because the generator advice, spare power and the outlook all need "how much will the house use, and when".
 
@@ -57,6 +57,8 @@ While the generator charges the battery (on the GEN input or through a DC charge
 
 It only advises. An auto-start generator keeps following the inverter's own stop setting.
 
+**As built (v0.2.56).** For a hand-started generator, as designed. The run time for a DC charger comes from the charger current entered in the generator settings (v0.2.53).
+
 ### "Good time to run big loads"
 
 Solar is thrown away once the battery is full. The box says when that is happening or about to.
@@ -75,7 +77,7 @@ A look 3 to 5 days ahead, once a day in the afternoon and whenever a weather war
 - A text such as: "Three dull days ahead: expect about 6 generator hours; propane is at 34%."
 - An active warning (winter storm, high wind, extreme cold) adds a short checklist: charge to full, check fuel, fill water.
 
-Needs the solar forecast extended from 2 days to 5.
+**As built (v0.2.56).** The solar forecast reaches 5 days. The outlook speaks up with 2 or more dull days and a battery that would run low, on the wall display and as *Site outlook* in Home Assistant.
 
 ### Freeze protection
 
@@ -85,6 +87,8 @@ Needs the solar forecast extended from 2 days to 5.
 - Critical alerts ignore quiet hours, like the other critical alerts.
 
 Works without the boiler module.
+
+**As built (v0.2.56).** A module, off by default, watching up to 4 temperature sensors or thermostats. Differences from the design: the cold alert comes after 5 minutes under the threshold, not 10, and clears 1 °C above it; the earlier warning uses the boiler module's fault and the low battery level; and a third alert says when a watched sensor has given no reading for 30 minutes.
 
 ## Phase 3: convenience
 
@@ -96,11 +100,15 @@ Doorbell rings and people, with the camera's picture, from the cameras Home Assi
 - Per kind (doorbell, person, vehicle, animal, package), the same choices as the display's chimes; a cooldown per camera.
 - The Home Assistant app shows the image directly. ntfy needs the image uploaded as an attachment, added second.
 
+**As built (v0.2.57).** Doorbell rings (warning) and people (info), chosen per kind under Cameras, with a cooldown per camera. ntfy shows the picture as a link through remote access, so only while remote access is on; nothing is uploaded.
+
 ### First-run check
 
 One page, a line per item, green or red with what to do about it: dongles found and sending; data being recorded; Home Assistant running and reading the box; location, time zone and forecast; a test notification; cameras playing; the backup stick and last backup; remote access reachable; disk space, temperature and power.
 
 Each module gets a new `check` hook returning its own lines, so the page grows with the modules.
+
+**As built (v0.2.57).** The *Check-up* page in the header, problems first. Later checks added their own lines: panels and inverters (v0.2.58).
 
 ### Config export and import
 
@@ -109,9 +117,13 @@ Each module gets a new `check` hook returning its own lines, so the page grows w
 - Passwords, API keys and tokens are left out by default. An option includes them, encrypted with a passphrase the owner types.
 - History, Home Assistant's own data and camera recordings are not included: that is what backups are for.
 
+**As built (v0.2.57).** As designed, with one difference: the export that includes secrets, encrypted with a passphrase, is run from the box's command line, not from the page.
+
 ### Year-over-year comparison
 
 A History page: each month beside the same month a year earlier, for solar, use, generator hours and fuel, lowest battery, and propane and water where those modules are on; a Grafana dashboard with the same figures. Sites with less than a year of data show what they have. It reuses the per-day samples the module dashboards already write.
+
+**As built (v0.2.57).** Solar, use, generator hours, propane and water, with the weather beside them (average temperature, heating degree days, wind, strongest gust), since a colder month explains more propane or generator time. The box stores each finished day's totals and went back over the data it already had. Added later: the day's highest load (v0.2.58) and the lowest battery level (v0.2.61). Generator fuel is on the Generator page and in the monthly report, not on this page.
 
 ## Phase 4: follow another site
 
@@ -120,6 +132,25 @@ A second box (another building, a relative's house) shows a site's inverters wit
 - **Source box:** a *Share this site* switch turns on the bridge's raw-frame feed and creates a read-only login for it, limited to the raw frames. It shows a share code.
 - **Following box:** the code is pasted on the setup page. The box runs the bridge's mirror for that inverter and adds it as if it were a local dongle; everything else (display, history, advice) works unchanged. The mirror is read-only and goes stale when the source does.
 - **Reaching the source:** first on the same network or a VPN. Later through the source's existing remote-access tunnel, which needs MQTT over WebSocket in the bridge.
+
+**As built (v0.2.58).** Share code, read-only login and TLS, on the same network or a VPN. The route through the remote-access tunnel is not built. A test with two real boxes is still to do.
+
+## After the plan: the roadmap ideas
+
+Six ideas from the [roadmap](https://github.com/jgulick48/solar-monitor-pi/blob/main/docs/roadmap.md) followed the eleven features. All are built.
+
+| Idea | Release | What it does |
+| --- | --- | --- |
+| Panel and inverter checks | v0.2.58 (PR #104) | A PV string under 20% of its usual share for 2 hours, or an inverter's output under 10% for 30 minutes. The usual shares are learned over 4 weeks; nothing to set up |
+| Underperformance alert | v0.2.58 (PR #104) | The whole site under 40% of what the sunlight should give for 2 full hours (snow, dirt, a tripped breaker). Not judged with the battery at 95% or more |
+| The box's own health | Already there (built 2026-11-21, before the plan) | Temperature, power, disk and dongle drop-outs, with a test notification on the start page |
+| Overload warning | v0.2.58 (PR #105) | An inverter, or one of its 120 V legs, at 90% of its limit on a 1-minute average. The day's highest load is kept in the history |
+| Generator fuel and cost | v0.2.59 (PR #107) | Fuel and cost per run and per month: the owner's measured gallons per hour, else a typical figure for the generator's size at the load the run carried. Worked out when shown, so a corrected size or price reprices the whole log |
+| Monthly report | v0.2.61 (PR #110) | One notification on the 1st after 8:00 and a *Report* page: last month's solar, use, highest load, lowest battery, generator hours with fuel and cost, propane and water, beside the same month a year earlier, with battery health and the last backup |
+
+Two smaller items shipped in v0.2.62 (PR #111): the Grafana dashboard *Battery and generator*, and the advisor's monthly generator figures taken from the generator log.
+
+What is left is on the roadmap under *Before relying on it*: a field test on the real Pi and an upgrade test.
 
 ## Decisions
 
@@ -130,3 +161,8 @@ A second box (another building, a relative's house) shows a site's inverters wit
 | Spare-power notifications off by default | Useful to some, noise to others |
 | Config export leaves out secrets unless asked | The file is likely to be emailed or left in a downloads folder |
 | Follow another site starts with VPN or same network | Works today with no bridge change; the tunnel route follows |
+| The monthly report takes its figures from the History page's stored days | Two pages that add up a month separately would sooner or later disagree |
+| A box installed or updated after the 7th makes last month's report but doesn't send it | A report arriving weeks late reads as a fault |
+| Panel and inverter checks compare each string with its own learned share | No panel sizes per string to enter, and shading that is normal for a string doesn't alert |
+| Generator fuel and cost are worked out when shown, never stored | A corrected generator size or fuel price then applies to every past run |
+| The advisor uses the generator log only when the log covers the whole period | A log that is still catching up would show months with no generator time |
