@@ -18,6 +18,9 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-27 | DIN-rail probe board: a second layout of the same carrier with the same pins, flat on the rail, ports on the top and bottom edges only | One firmware and one parts list for both boards; clear sides let other modules sit against it |
+| 2026-11-27 | DIN case: cover screws go into pillars that stand in notches in the board's edge; hooks and latch are separate prints screwed on from inside | Pillars along the walls would have widened the case; parts behind the base's floor could not print without supports |
+| 2026-11-27 | DIN case latch: a slider in a guide with a zigzag spring printed in one piece, instead of a bending arm | Asked for by the owner; a slider releases with a straight pull and keeps the tooth pressed against the rail by a preloaded spring |
 | 2026-11-26 | The advisor's monthly generator figures come from the generator log, and from the 15-minute history only when the log doesn't cover the whole period (v0.2.62) | One count of generator time on every page; a log still catching up must not show months with no generator |
 | 2026-11-26 | Grafana's *Battery and generator* dashboard is generated from the Battery page's and the generator log's own queries, with a test that fails when they drift (v0.2.62) | A dashboard that reads the cells differently from the page would show a different spread |
 | 2026-11-26 | The probe board's CPU stays at 360 MHz | ESPHome's default for a revision 3 ESP32-P4 is 400 MHz, which it marks experimental ("may not boot"); reading probes needs neither |
