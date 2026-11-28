@@ -166,6 +166,8 @@ Released 2026-11-28, each its own PR, for the first field site: a hand-started g
 
 **v0.2.65 (2026-11-28, PR #116)** added a list of sections down the left side of the setup page and made the sections easier to tell apart; see [Modules design](Modules-design), *Setup page*.
 
+**v0.2.66 (2026-11-28, PR #117)** sizes a module's tiles on the wall display to fit their panel, after the boiler panel had parts cut off; see [Modules design](Modules-design), *Main panel and rotation*.
+
 What is left is on the roadmap under *Before relying on it*: a field test on the real Pi and an upgrade test. The first field box was updated to v0.2.64 and v0.2.65 on the days they were released.
 
 ## Decisions

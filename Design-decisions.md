@@ -18,6 +18,7 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-28 | A module's tiles on the wall display are sized by the page to fit their panel (v0.2.66) | A module's values are text of any length in a box of fixed height; a fixed size clipped the boiler panel's second row. Measuring in the page works for any module, screen shape and number of tiles |
 | 2026-11-28 | Setup page: a list of sections down the left side, built on the server from the page itself, in the two groups *Saved together* and *Saved separately*; green and blue edges tell the two kinds apart | The page had about twenty sections and the owner found it hard to navigate; building the list from the page means no module has to register its section |
 | 2026-11-28 | The check-up page reads the probe board itself (its web page's event stream), not Home Assistant | It works while the board is being installed, and publishing its entities to the box would restart Home Assistant |
 | 2026-11-28 | A probe port counts as faulty only if it has had a probe before; a button forgets that | Unused ports would otherwise always show red, and a pulled plug would look the same as an empty port |
