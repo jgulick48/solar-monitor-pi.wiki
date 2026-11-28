@@ -18,6 +18,12 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-28 | The check-up page reads the probe board itself (its web page's event stream), not Home Assistant | It works while the board is being installed, and publishing its entities to the box would restart Home Assistant |
+| 2026-11-28 | A probe port counts as faulty only if it has had a probe before; a button forgets that | Unused ports would otherwise always show red, and a pulled plug would look the same as an empty port |
+| 2026-11-28 | Generator reminders follow the battery (10 more points, then within 2 hours of the low level) on top of Home Assistant's existing alerts, as critical alerts | With a hand-started generator the advice only works if somebody acts; a 4-hour repeat is too slow for one night |
+| 2026-11-28 | Fuel on hand is a count from an entered amount, not a sensor | A portable generator's cans have no gauge; the log already works out each run's fuel |
+| 2026-11-28 | Away mode is one switch that makes existing alerts earlier and adds a daily report; it controls nothing | Control is still an open question for modules; a daily "all is well" means silence is never the only sign |
+| 2026-11-28 | Config export leaves out being away and the fuel count | They are one box's state at one moment, not settings |
 | 2026-11-27 | DIN-rail probe board: a second layout of the same carrier with the same pins, flat on the rail, ports on the top and bottom edges only | One firmware and one parts list for both boards; clear sides let other modules sit against it |
 | 2026-11-27 | DIN case: cover screws go into pillars that stand in notches in the board's edge; hooks and latch are separate prints screwed on from inside | Pillars along the walls would have widened the case; parts behind the base's floor could not print without supports |
 | 2026-11-27 | DIN case latch: a slider in a guide with a zigzag spring printed in one piece, instead of a bending arm | Asked for by the owner; a slider releases with a straight pull and keeps the tooth pressed against the rail by a preloaded spring |

@@ -1,4 +1,4 @@
-*Planned 2026-11-25; all eleven features were built by v0.2.58 (2026-11-25). Each was its own PR. The table says which release has each one. The six roadmap ideas that followed are at the end of the page.*
+*Planned 2026-11-25; all eleven features were built by v0.2.58 (2026-11-25). Each was its own PR. The table says which release has each one. The six roadmap ideas that followed are at the end of the page, then the three features of v0.2.64.*
 
 ## Summary
 
@@ -150,7 +150,21 @@ Six ideas from the [roadmap](https://github.com/jgulick48/solar-monitor-pi/blob/
 
 Two smaller items shipped in v0.2.62 (PR #111): the Grafana dashboard *Battery and generator*, and the advisor's monthly generator figures taken from the generator log.
 
-What is left is on the roadmap under *Before relying on it*: a field test on the real Pi and an upgrade test.
+## v0.2.64: three features for a site nobody lives at
+
+Released 2026-11-28, each its own PR, for the first field site: a hand-started generator, a boiler, and often nobody there. None was tried on real hardware before release, so the timings and margins are first guesses.
+
+| Feature | PR | What it does |
+| --- | --- | --- |
+| Probe board on the check-up page | #113 | Three lines read straight from the board's own web page, not through Home Assistant: on the network or not, what each probe port reads by number and name, and the clamps and heat call. The box remembers which ports have had a probe; one that had a probe and has none now is red ("No probe answers on P3 (Boiler supply)"), an unused port is only listed. *Forget missing probes* on the setup page clears the memory |
+| Generator follow-through | #114 | A notice when the generator has run 3 minutes and when it has been off 5: run time, energy, fuel and cost, battery before and after; a stop while the box still said "keep it running" is a warning with the kWh still needed. While a hand-started generator is needed and not running, a reminder each time the battery falls 10 more points and one "start it now" within 2 hours of the low-battery level, never within 30 minutes of the last word. Fuel on hand: gallons entered on the Generator page, counted down with each run, with one warning under 2 hours of running |
+| Away mode | #115 | A new optional module with one switch (start page, setup page, optional last day away). While on: freeze protection's cold level is raised 5 °F and a forecast hard freeze is told whatever the heat and battery say; a battery warning within 15 points of the low level; any water pump run is told, at most every 6 hours; and a daily report at 08:00, titled "All is well" when the check-up page has nothing red and no alert is open |
+
+**Already there, unchanged:** Home Assistant's first "start the generator" alert, its reminder before sunset, the 4-hour repeat of critical alerts and the "it can be shut down" notice. The generator work adds to these.
+
+**How they are built.** The generator's decisions are in `setup/genwatch.py` and away mode's in `setup/away.py`, both plain functions with their state in one file each; the modules send through the same alert path as everything else. Away mode only monitors. Config export carries away mode's margins and report time and the generator's switches, but not the fact of being away or the fuel count.
+
+What is left is on the roadmap under *Before relying on it*: a field test on the real Pi and an upgrade test. The first field box was updated to v0.2.64 the day it was released.
 
 ## Decisions
 

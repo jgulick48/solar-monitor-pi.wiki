@@ -1,4 +1,4 @@
-*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36), Propane (v0.2.37), the probe board and radios (v0.2.38), Home Assistant states for the modules (v0.2.39) the boiler module's monitoring (v0.2.40), wall-display panels (v0.2.41) the boiler resets (v0.2.42) and the efficiency figures (v0.2.43) are built: every step of the rollout; see Rollout and Open questions. The probe board's carrier PCB and printed enclosure followed (v0.2.49, fixes in v0.2.50), and the box installs the board's firmware itself from the setup page (v0.2.50). A DIN-rail version of the carrier and case followed in v0.2.63 (PR #112); it is not yet built or printed.*
+*Design written 2026-11-23 for the first field box, updated the same day. Notifications (v0.2.36), Propane (v0.2.37), the probe board and radios (v0.2.38), Home Assistant states for the modules (v0.2.39) the boiler module's monitoring (v0.2.40), wall-display panels (v0.2.41) the boiler resets (v0.2.42) and the efficiency figures (v0.2.43) are built: every step of the rollout; see Rollout and Open questions. The probe board's carrier PCB and printed enclosure followed (v0.2.49, fixes in v0.2.50), and the box installs the board's firmware itself from the setup page (v0.2.50). A DIN-rail version of the carrier and case followed in v0.2.63 (PR #112); it is not yet built or printed. The board's lines on the check-up page came in v0.2.64 (PR #113).*
 
 ## Summary
 
@@ -52,6 +52,8 @@ The DIN case (`esphome/enclosure/boiler-probes-din.scad`) is 116.9 mm along the 
 | ![DIN case from the front](images/boiler-din-case-front.png) | ![DIN case from behind](images/boiler-din-case-back.png) |
 
 Two things differ from the box: RESET can't be reached with the cover on (BOOT can, through the left wall), and the case is 93.4 mm high, a little over the usual 90 mm. Tests check the case against the board and keep the latch's screws 5 mm from the port pins. Still to verify on a first print: the hook and latch fit on the rail (a 1.0 mm rail edge is assumed), the spring's force, and the pillars' fit in the notches.
+
+**On the check-up page (v0.2.64, PR #113).** The box's check-up page has three lines for the board, read straight from the board's own web page (`boiler-probes.local`), not through Home Assistant, so they work while probes are being plugged in: whether it is on the network, what each port reads by number and name, and what the two clamps and the heat call read. The box remembers which ports have had a probe. A port that had one and has none now is red ("No probe answers on P3 (Boiler supply)"), which is what a pulled plug or a loose wire looks like; a port that never had one is only listed as unused. *Forget missing probes* on the setup page clears the memory after a probe is taken out on purpose. Not yet tried against a real board.
 
 **Installing the firmware from the box (v0.2.50).** The setup page's *Boiler probe board* module:
 
