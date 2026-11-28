@@ -168,6 +168,8 @@ Released 2026-11-28, each its own PR, for the first field site: a hand-started g
 
 **v0.2.66 (2026-11-28, PR #117)** sizes a module's tiles on the wall display to fit their panel, after the boiler panel had parts cut off; see [Modules design](Modules-design), *Main panel and rotation*.
 
+**v0.2.67 to v0.2.69 (2026-11-28, PRs #118 to #120)** are about a screen on its side: the picture can be turned by 90°, 180° or 270°; on a vertical screen the cameras keep their shape; and the two cameras can sit side by side or one on top of the other. v0.2.68 also put the setup page's sections in alphabetical order and fixed a test that failed now and then (`test_reachable`). See [Modules design](Modules-design), *A screen on its side or upside down* and *Setup page*.
+
 What is left is on the roadmap under *Before relying on it*: a field test on the real Pi and an upgrade test. The first field box was updated to v0.2.64 and v0.2.65 on the days they were released.
 
 ## Decisions
