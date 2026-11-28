@@ -18,6 +18,7 @@ Newest first. Each entry says what was decided and why; the linked design pages 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-28 | Setup page: a list of sections down the left side, built on the server from the page itself, in the two groups *Saved together* and *Saved separately*; green and blue edges tell the two kinds apart | The page had about twenty sections and the owner found it hard to navigate; building the list from the page means no module has to register its section |
 | 2026-11-28 | The check-up page reads the probe board itself (its web page's event stream), not Home Assistant | It works while the board is being installed, and publishing its entities to the box would restart Home Assistant |
 | 2026-11-28 | A probe port counts as faulty only if it has had a probe before; a button forgets that | Unused ports would otherwise always show red, and a pulled plug would look the same as an empty port |
 | 2026-11-28 | Generator reminders follow the battery (10 more points, then within 2 hours of the low level) on top of Home Assistant's existing alerts, as critical alerts | With a hand-started generator the advice only works if somebody acts; a 4-hour repeat is too slow for one night |

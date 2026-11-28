@@ -164,7 +164,9 @@ Released 2026-11-28, each its own PR, for the first field site: a hand-started g
 
 **How they are built.** The generator's decisions are in `setup/genwatch.py` and away mode's in `setup/away.py`, both plain functions with their state in one file each; the modules send through the same alert path as everything else. Away mode only monitors. Config export carries away mode's margins and report time and the generator's switches, but not the fact of being away or the fuel count.
 
-What is left is on the roadmap under *Before relying on it*: a field test on the real Pi and an upgrade test. The first field box was updated to v0.2.64 the day it was released.
+**v0.2.65 (2026-11-28, PR #116)** added a list of sections down the left side of the setup page and made the sections easier to tell apart; see [Modules design](Modules-design), *Setup page*.
+
+What is left is on the roadmap under *Before relying on it*: a field test on the real Pi and an upgrade test. The first field box was updated to v0.2.64 and v0.2.65 on the days they were released.
 
 ## Decisions
 
