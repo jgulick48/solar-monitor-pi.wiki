@@ -45,6 +45,15 @@ The temperatures come from DS18B20 probes on a wired, PoE-powered Waveshare ESP3
 
 **DIN-rail version (v0.2.63, PR #112; not yet built or printed).** A second layout of the same carrier, 111.5 × 88 mm, for a 35 mm top-hat rail (`din-tht` and `din-smd` in `esphome/carrier/`). Every port is on the GPIO it has on the box board, so the firmware and the parts list are the same. CT1, CT2 and P1–P4 are on the top edge; the network jack, P5–P8 and HEAT are on the bottom; the sides are clear so other modules can sit against it.
 
+**Circuit diagram, and R10 is 47 kΩ (2026-12-01, PR #122; on `main`, no release).** The carrier had no schematic, because the boards are built by a script from a list of parts and nets. `esphome/carrier/schematic.py` now draws one, and the [carrier's README](https://github.com/jgulick48/solar-monitor-pi/tree/main/esphome/carrier#circuit) shows it:
+
+![Circuit diagram of the carrier board](https://raw.githubusercontent.com/jgulick48/solar-monitor-pi/main/esphome/carrier/schematic.svg)
+
+- **The heat-call input works on AC.** U1 is a PC814 (EL814 on the SMD boards), the AC-input type with two LEDs back to back, so one conducts on each half of the 24 VAC cycle. The look-alike PC817 has one LED and must not be fitted: on AC it sees half the cycle, and the other half puts about 34 V across an LED rated for a few volts in reverse.
+- **R10, the pull-up on GPIO46, went from 10 kΩ to 47 kΩ.** R9 gives the LEDs about 2 mA on average, and an 814 of the lowest rank passes as little as 20% of that, which could only just pull 10 kΩ (0.33 mA) low. 47 kΩ needs 0.07 mA. The footprint is the same, so the copper and the Gerbers did not change; the factory parts list uses LCSC C17713. A board already built with 10 kΩ works with most parts and only needs R10 swapped if its heat call never reads on.
+- **Kept in step by a test.** `tests/test_carrier.py` fails when the drawing is out of date or disagrees with the board script on the ports, the pins or the values.
+- **Not checked.** The drawing was not seen rendered when it was written, the board files were edited as text and not rebuilt or opened in KiCad, and the transfer ratios behind the 47 kΩ choice are from memory of the datasheets. No carrier has been built yet.
+
 The DIN case (`esphome/enclosure/boiler-probes-din.scad`) is 116.9 mm along the rail (under seven 17.5 mm modules), 93.4 mm high and 45.2 mm deep, plus 5.5 mm behind for the rail. The base and cover join with four M3 × 12 screws into pillars that stand in notches in the board's edge. The OLED, the WAKE button and the labels are on the front. Two printed hooks hang on the rail's top edge. A sliding latch catches the bottom edge: a slider in a guide on the back, with a zigzag spring printed in one piece with it, released by pulling a tab below the case with a screwdriver. Hooks, guide and the spring's anchor screw on from inside with eight M3 × 6 screws.
 
 | From the front | From behind: hooks and the sliding latch |
